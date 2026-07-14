@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyayabot-domain"
+version = "1.0.0"
+description = "NyayaBot Domain Model — Core entities, value objects, events, and exceptions"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+packages = ["packages.domain"]
+
+[tool.setuptools.package-dir]
+"packages.domain" = "."
