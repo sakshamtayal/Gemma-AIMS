@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyayabot-database"
+version = "1.0.0"
+description = "NyayaBot Database Layer — Persistence contracts for the Case aggregate"
+requires-python = ">=3.11"
+dependencies = ["nyayabot-domain>=1.0.0,<2.0.0"]
+
+[tool.setuptools]
+packages = ["packages.database"]
+
+[tool.setuptools.package-dir]
+"packages.database" = "."
