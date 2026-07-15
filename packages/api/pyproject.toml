@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyayabot-api"
+version = "1.0.0"
+description = "NyayaBot API Layer — Thin HTTP routing over Workflow"
+requires-python = ">=3.11"
+dependencies = [
+    "nyayabot-workflow>=1.0.0,<2.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+]
+
+[tool.setuptools]
+packages = ["packages.api"]
+
+[tool.setuptools.package-dir]
+"packages.api" = "."
