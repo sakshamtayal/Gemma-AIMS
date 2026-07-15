@@ -27,4 +27,10 @@ class MigrationV002(Migration):
     sql = V002_SQL
 
     def apply(self, conn: sqlite3.Connection) -> None:
-        conn.executescript(self.sql)
+        for stmt in _split_v002():
+            conn.execute(stmt)
+
+
+def _split_v002():
+    """Split V002_SQL into individual statements for transactional safety."""
+    return [s.strip() for s in V002_SQL.split(';') if s.strip()]

@@ -623,5 +623,56 @@ class TestEventRepositoryRedacted(unittest.TestCase):
             self.assertIn("[REDACTED]", fact_event[0].value)
 
 
+class TestSecondSaveWithEvents(unittest.TestCase):
+    """Regression: audit_events must survive second save without IntegrityError."""
+
+    def setUp(self):
+        self.conn = sqlite3.connect(":memory:")
+        self.conn.execute("PRAGMA foreign_keys = ON")
+        migrate(self.conn)
+        self.repo = SQLiteCaseRepository(self.conn)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def test_second_save_with_audit_events(self):
+        from packages.domain import AuditEvent
+        from packages.domain.value_objects import VersionBundle
+
+        case = Case(
+            id="c1", owner="u", jurisdiction=Jurisdiction.IN_DL,
+            language="en", retention_state=RetentionState.STANDARD_3YR,
+            _facts=(), _evidence=(), _drafts=(), _delegation_grants=(),
+            _issues=(), _strategies=(), _timeline=(), _trust_reports=(),
+            _goals=(), _domain_events=(), _audit_trail=(
+                AuditEvent(
+                    id="ae1", action="TEST",
+                    actor="test-runner",
+                    component_versions=VersionBundle(
+                        application="1.0", workflow="2.0", policy="3.0",
+                        model="4.0", corpus="5.0", template="6.0", verifier="7.0"),
+                    policy_result="ALLOW",
+                    correlation_id="corr-1",
+                ),
+            ),
+        )
+        # First save
+        with UnitOfWork(self.conn):
+            saved = self.repo.save(case, None, idempotency_key="ik-audit-1")
+        self.assertIsNotNone(saved)
+
+        # Reload
+        loaded = self.repo.get("c1")
+        self.assertEqual(len(list(loaded.audit_trail)), 1)
+
+        # Second save — must NOT raise IntegrityError
+        with UnitOfWork(self.conn):
+            saved2 = self.repo.save(loaded, loaded.revision, idempotency_key="ik-audit-2")
+        self.assertIsNotNone(saved2)
+        # Audit trail preserved (no duplication from INSERT OR IGNORE)
+        loaded2 = self.repo.get("c1")
+        self.assertEqual(len(list(loaded2.audit_trail)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

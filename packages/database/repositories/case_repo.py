@@ -26,6 +26,7 @@ from packages.domain import (
     FactCorrected, FactContested, FactDeleted,
     EvidenceAttached, EvidenceQuarantined,
     CaseDeleted, ExportApproved,
+    ConsentRevoked, AuthorityRetrieved, VerificationFailed, DraftApproved,
     EVENT_SCHEMA_VERSION,
     RevisionConflictError,
 )
@@ -58,6 +59,10 @@ _EVENT_TYPE_MAP = {
     "EvidenceQuarantined": EvidenceQuarantined,
     "CaseDeleted": CaseDeleted,
     "ExportApproved": ExportApproved,
+    "ConsentRevoked": ConsentRevoked,
+    "AuthorityRetrieved": AuthorityRetrieved,
+    "VerificationFailed": VerificationFailed,
+    "DraftApproved": DraftApproved,
 }
 
 
@@ -119,6 +124,7 @@ class SQLiteCaseRepository:
 
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
+        self._conn.row_factory = sqlite3.Row
 
     # ── Read ──────────────────────────────────────────────────────────────
 
@@ -299,23 +305,19 @@ class SQLiteCaseRepository:
                                self._insert_timeline_rows, case.timeline)
         self._replace_children("trust_reports", case.id,
                                self._insert_trust_report_rows, case.trust_reports)
-        self._replace_children("audit_events", case.id,
-                               self._insert_audit_rows, case.audit_trail)
-
-        # Legal issues with nested applicable laws and citations (Blocker 2)
-        # Must run BEFORE strategies because both use the citations table:
-        # legal_issues deletes all citations; strategies re-creates them.
+        # Append-only: audit_events and case_events are never deleted.
+        # Only INSERT new events (INSERT OR IGNORE skips duplicates by PK).
+        for audit in case.audit_trail:
+            self._insert_audit_rows(case.id, audit)
+        # Domain events (case_events) — append-only
+        for event in case.raw_domain_events:
+            self._insert_event_rows(case.id, event)
         self._replace_legal_issues(case.id, case.issues)
-
-        # Strategies with strategy_citations (Blocker 2) — AFTER legal issues
+        # Strategies (with strategy_citations) — AFTER legal_issues
         self._replace_strategies(case.id, case.strategies)
 
-        # Domain events (case_events)
-        self._replace_children("case_events", case.id,
-                               self._insert_event_rows, list(case.raw_domain_events))
-
         # Fact corrections (from corrected facts)
-        self._save_fact_corrections(case.id, case.facts)
+        self._save_fact_corrections(case.id, case.facts, case.raw_domain_events)
 
     def _replace_children(self, table: str, case_id: str,
                           insert_fn, children: list) -> None:
@@ -487,7 +489,7 @@ class SQLiteCaseRepository:
 
     def _insert_audit_rows(self, case_id: str, event: AuditEvent) -> None:
         self._conn.execute(
-            "INSERT INTO audit_events (id, case_id, action, actor, "
+            "INSERT OR IGNORE INTO audit_events (id, case_id, action, actor, "
             "component_versions, policy_result, correlation_id, timestamp) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (event.id, case_id, event.action, event.actor,
@@ -501,7 +503,7 @@ class SQLiteCaseRepository:
         payload = json.dumps(_event_to_payload(event), default=str, ensure_ascii=False)
         payload_digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
         self._conn.execute(
-            "INSERT INTO case_events (event_id, case_id, revision, correlation_id, "
+            "INSERT OR IGNORE INTO case_events (event_id, case_id, revision, correlation_id, "
             "timestamp, schema_version, event_type, payload, payload_digest) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (event.event_id, case_id, event.revision, event.correlation_id,
@@ -509,22 +511,24 @@ class SQLiteCaseRepository:
              type(event).__name__, payload, payload_digest),
         )
 
-    def _save_fact_corrections(self, case_id: str, facts: list) -> None:
-        """Save fact_corrections for corrected facts.
+    def _save_fact_corrections(self, case_id: str, facts: list,
+                                 domain_events: list) -> None:
+        """Persist correction lineage from FactCorrected domain events.
 
-        Since facts don't carry their own correction lineage in the domain
-        model (corrections are tracked via fact_corrections table in the DB),
-        we only need to preserve what's already there.  New corrections are
-        recorded when correct_fact() is called on the Case aggregate and the
-        resulting facts (old→corrected, new→confirmed) are persisted.
+        The frozen domain records corrections via FactCorrected(old_fact_id,
+        new_fact_id) events, not via Fact.superseded_by_id.  We extract
+        (old_id → new_id) pairs from the event stream and insert into
+        the fact_corrections table.
         """
-        # For now, the fact_corrections table is maintained as-is.
-        # Corrections are already tracked by fact status transitions
-        # in the facts table.  The fact_corrections table provides
-        # explicit (old_fact_id → new_fact_id) lineage for querying.
-        # We preserve existing entries; new ones must be explicitly created
-        # by the caller after correct_fact() operations.
-        pass
+        from packages.domain.events import FactCorrected
+        for event in domain_events:
+            if isinstance(event, FactCorrected):
+                self._conn.execute(
+                    "INSERT OR IGNORE INTO fact_corrections "
+                    "(case_id, fact_id, corrected_fact_id, created_at) "
+                    "VALUES (?, ?, ?, datetime('now'))",
+                    (case_id, event.new_fact_id, event.old_fact_id),
+                )
 
     # ── Internal: child loaders ────────────────────────────────────────────
 

@@ -53,6 +53,7 @@ class SQLiteEventRepository:
 
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
+        self._conn.row_factory = sqlite3.Row
 
     def list_by_case(self, case_id: str) -> List[CaseEvent]:
         """Return REDACTED domain events for external consumption.

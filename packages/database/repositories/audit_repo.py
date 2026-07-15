@@ -26,6 +26,7 @@ class SQLiteAuditEventRepository:
 
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
+        self._conn.row_factory = sqlite3.Row
 
     def list_by_case(self, case_id: str) -> List[AuditEvent]:
         """Return all audit events for the given Case, ordered by timestamp."""

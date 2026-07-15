@@ -21,6 +21,7 @@ class SQLiteCorpusRepository:
 
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
+        self._conn.row_factory = sqlite3.Row
 
     def section_exists(self, statute_id: str) -> bool:
         """Check whether a statute section is present in the corpus."""
