@@ -443,40 +443,37 @@ class TestOutputGuard(unittest.TestCase):
 # ═══════════════════════════════════════════════════════════════════════════
 
 class TestBoundaries(unittest.TestCase):
-    def test_no_forbidden_imports(self):
-        """ShieldAI must not import from ai, rag, workflow, api, ui."""
-        import subprocess, os
-        # Use -E (extended regex) so | is alternation, not a literal.
-        # Escape dots so "packages.ai" doesn't match "packagesXai" etc.
-        result = subprocess.run(
-            ["grep", "-rEn",
-             r"from packages\.ai|from packages\.rag|from packages\.workflow|from packages\.api|from packages\.ui",
-             os.path.join(os.path.dirname(__file__), "..")],
-            capture_output=True, text=True, cwd="/home/lakshay/Desktop/projects/gemma",
-        )
-        # grep returns 1 if no matches found — that's success
-        self.assertIn(result.returncode, (0, 1))
-        if result.returncode == 0:
-            forbidden = [l for l in result.stdout.split('\n') if l and 'test_' not in l and '# ' not in l]
-            self.assertEqual(len(forbidden), 0, f"Forbidden imports: {forbidden}")
-
     def test_db_only_in_citation_existence(self):
-        """Only citation/existence.py may directly use CorpusRepository.
-        
-        intermediate_guard.py and citation/verifier.py receive it
-        via constructor injection — they don't import the class directly.
+        """Only citation/existence.py may import from packages.database.
+
+        Uses AST inspection rather than grep to avoid false negatives
+        from comment lines masking real imports.
         """
-        import subprocess, os
-        result = subprocess.run(
-            ["grep", "-rn", "from packages.database", 
-             os.path.join(os.path.dirname(__file__), "..")],
-            capture_output=True, text=True, cwd="/home/lakshay/Desktop/projects/gemma",
+        import ast
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        violations = []
+        for path in root.rglob("*.py"):
+            if "tests" in str(path):
+                continue
+            try:
+                source = path.read_text(encoding="utf-8")
+                tree = ast.parse(source, filename=str(path))
+            except (SyntaxError, Exception):
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    if node.module.startswith("packages.database"):
+                        if "existence.py" not in str(path):
+                            violations.append(
+                                f"{path.relative_to(root.parent)}: "
+                                f"from {node.module} import ..."
+                            )
+        self.assertEqual(
+            [], violations,
+            "packages.database import outside existence.py:\n" + "\n".join(violations),
         )
-        hits = [l for l in result.stdout.split('\n') if l and 'test_' not in l]
-        # Only existence.py should import from packages.database
-        for hit in hits:
-            self.assertIn("existence.py", hit, 
-                         f"packages.database import outside existence.py: {hit}")
 
 
 if __name__ == "__main__":

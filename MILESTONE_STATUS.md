@@ -15,13 +15,13 @@
 | `packages/domain` | `milestone-0-domain-freeze` | `4bd84a5` | 24/24 | GPT-5.6 → Claude → DeepSeek → Cline → Hermes | Approved (3 review rounds) | 2026-07-13 |
 | `packages/database` | `database-task6-freeze` | `c97609d`* | 166/166 | GPT-5.6 → Claude → DeepSeek → Cline → Hermes (adversarial audits) | Approved (Tasks 1–6, 5 rejection cycles) | 2026-07-15 |
 | `packages/ai` | `ai-engine-freeze` | `a6b3751` | 59/59 | First-principles review (Hermes) → BF-1..4 fixes → regression tests | Approved | 2026-07-15 |
-| `packages/shieldai` | `shieldai-freeze` | `e343ee0` | 63/63 | Triple-checkpoint safety guards → rules policy packs → 63 verified tests | Approved | 2026-07-15 |
-| `packages/rag` | `rag-freeze` | `e343ee0` | 15/15 | Offline exact-lookup retriever → signed validator → 15 verified tests | Approved | 2026-07-15 |
+| `packages/shieldai` | `shieldai-freeze` | `e47f755` | 63/63 | Triple-checkpoint safety guards → rules policy packs → 63 verified tests | Approved | 2026-07-15 |
+| `packages/rag` | `rag-freeze` | `e47f755` | 61/61 | Offline exact-lookup retriever → signed validator → 61 verified tests | Approved | 2026-07-15 |
 
 * Database working-tree contains Task 6 fixes post-commit `e29fad8`. Final commit
 pending on tag creation. All 166 tests green against current working tree.
 
-**Total frozen test count: 327/327**
+**Total frozen test count: 372/372**
 
 ---
 
@@ -74,7 +74,7 @@ Every milestone passes through this chain before freeze:
               ┌──────────┼──────────┐
          ┌────▼───┐ ┌───▼────┐ ┌──▼──────┐
          │   AI   │ │  RAG   │ │SHIELDAI │
-         │ ✅ FRZN│ │ 🟡 PLAN│ │ 🟡 PLAN│
+         │ ✅ FRZN│ │ ✅ FRZN│ │ ✅ FRZN│
          └────┬───┘ └───┬────┘ └────┬────┘
               │         │           │
               └─────────┼───────────┘

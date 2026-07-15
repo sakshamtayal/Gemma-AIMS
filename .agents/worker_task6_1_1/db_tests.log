@@ -1,0 +1,99 @@
+test_bump_after_stale_read_fails (test_concurrency.TestBumpCaseRevision.test_bump_after_stale_read_fails)
+Simulate: thread A reads revision=1, thread B bumps to 2. ... ok
+test_revision_mismatch_raises_revision_conflict_error (test_concurrency.TestBumpCaseRevision.test_revision_mismatch_raises_revision_conflict_error) ... ok
+test_sequential_bumps_increment_correctly (test_concurrency.TestBumpCaseRevision.test_sequential_bumps_increment_correctly) ... ok
+test_successful_bump_returns_new_revision (test_concurrency.TestBumpCaseRevision.test_successful_bump_returns_new_revision) ... ok
+test_tombstoned_case_cannot_be_bumped (test_concurrency.TestBumpCaseRevision.test_tombstoned_case_cannot_be_bumped) ... ok
+test_wrong_case_id_raises_revision_conflict_error (test_concurrency.TestBumpCaseRevision.test_wrong_case_id_raises_revision_conflict_error) ... ok
+test_bump_inside_uow_commits (test_concurrency.TestBumpInsideUnitOfWork.test_bump_inside_uow_commits) ... ok
+test_bump_inside_uow_rolls_back (test_concurrency.TestBumpInsideUnitOfWork.test_bump_inside_uow_rolls_back) ... ok
+test_multiple_bumps_in_single_uow (test_concurrency.TestBumpInsideUnitOfWork.test_multiple_bumps_in_single_uow)
+Two sequential bumps in one transaction must work. ... ok
+test_concurrent_bumps_exactly_one_succeeds (test_concurrency.TestConcurrentWrites.test_concurrent_bumps_exactly_one_succeeds)
+Two threads, same expected_revision, only one wins. ... ok
+test_existing_case_returns_true (test_concurrency.TestVerifyCaseExists.test_existing_case_returns_true) ... ok
+test_non_existing_case_returns_false (test_concurrency.TestVerifyCaseExists.test_non_existing_case_returns_false) ... ok
+test_tombstoned_case_returns_false (test_concurrency.TestVerifyCaseExists.test_tombstoned_case_returns_false) ... ok
+test_database_depends_only_on_domain_and_stdlib (test_dependencies.TestDatabasePackageBoundaries.test_database_depends_only_on_domain_and_stdlib) ... ok
+test_no_framework_imports (test_dependencies.TestDatabasePackageBoundaries.test_no_framework_imports)
+Ban heavyweight frameworks that would violate offline-first. ... ok
+test_tests_have_same_boundaries (test_dependencies.TestDatabasePackageBoundaries.test_tests_have_same_boundaries)
+Test files must also obey the same import rules. ... ok
+test_delegation_grant_repository_not_public (test_interfaces.TestChildRepositoriesNotPublic.test_delegation_grant_repository_not_public) ... ok
+test_draft_repository_not_public (test_interfaces.TestChildRepositoriesNotPublic.test_draft_repository_not_public) ... ok
+test_evidence_repository_not_public (test_interfaces.TestChildRepositoriesNotPublic.test_evidence_repository_not_public) ... ok
+test_fact_repository_not_public (test_interfaces.TestChildRepositoriesNotPublic.test_fact_repository_not_public) ... ok
+test_timeline_repository_not_public (test_interfaces.TestChildRepositoriesNotPublic.test_timeline_repository_not_public) ... ok
+test_trust_report_repository_not_public (test_interfaces.TestChildRepositoriesNotPublic.test_trust_report_repository_not_public) ... ok
+test_base_exception_importable (test_interfaces.TestExceptionImports.test_base_exception_importable) ... ok
+test_database_connection_error_importable (test_interfaces.TestExceptionImports.test_database_connection_error_importable) ... ok
+test_exception_hierarchy (test_interfaces.TestExceptionImports.test_exception_hierarchy) ... ok
+test_migration_error_importable (test_interfaces.TestExceptionImports.test_migration_error_importable) ... ok
+test_query_error_importable (test_interfaces.TestExceptionImports.test_query_error_importable) ... ok
+test_transaction_error_importable (test_interfaces.TestExceptionImports.test_transaction_error_importable) ... ok
+test_declares_the_domain_distribution_dependency (test_interfaces.TestPackageMetadata.test_declares_the_domain_distribution_dependency)
+The standalone database wheel must install its imported domain package. ... ok
+test_audit_event_repository_importable (test_interfaces.TestProtocolImports.test_audit_event_repository_importable) ... ok
+test_case_repository_importable (test_interfaces.TestProtocolImports.test_case_repository_importable) ... ok
+test_corpus_repository_importable (test_interfaces.TestProtocolImports.test_corpus_repository_importable) ... ok
+test_event_repository_importable (test_interfaces.TestProtocolImports.test_event_repository_importable) ... ok
+test_session_repository_importable (test_interfaces.TestProtocolImports.test_session_repository_importable) ... ok
+test_case_repository_save_requires_an_idempotency_key (test_interfaces.TestProtocolMethodReturnTypes.test_case_repository_save_requires_an_idempotency_key)
+A caller must not be able to bypass retry-safe commit semantics. ... ok
+test_event_repository_list_returns_redacted_list (test_interfaces.TestProtocolMethodReturnTypes.test_event_repository_list_returns_redacted_list)
+EventRepository.list_by_case returns redacted events only. ... ok
+test_audit_event_repository_methods (test_interfaces.TestProtocolMethodSignatures.test_audit_event_repository_methods) ... ok
+test_case_repository_methods (test_interfaces.TestProtocolMethodSignatures.test_case_repository_methods) ... ok
+test_corpus_repository_methods (test_interfaces.TestProtocolMethodSignatures.test_corpus_repository_methods) ... ok
+test_event_repository_methods (test_interfaces.TestProtocolMethodSignatures.test_event_repository_methods) ... ok
+test_session_repository_methods (test_interfaces.TestProtocolMethodSignatures.test_session_repository_methods) ... ok
+test_all_exports_match_protocols (test_interfaces.TestPublicAPI.test_all_exports_match_protocols)
+__init__.py exposes protocols, transaction boundary, and exceptions only. ... ok
+test_init_exports_every_protocol (test_interfaces.TestPublicAPI.test_init_exports_every_protocol)
+Direct __init__ export: every protocol must be a Protocol subclass. ... ok
+test_tampered_rejected (test_migration.TestChecksum.test_tampered_rejected) ... ok
+test_skips_applied (test_migration.TestForwardOnly.test_skips_applied) ... ok
+test_creates_all_tables (test_migration.TestV001.test_creates_all_tables) ... ok
+test_idempotent (test_migration.TestV001.test_idempotent) ... ok
+test_version_advances (test_migration.TestVersionTracking.test_version_advances) ... ok
+test_get_loads_evidence (test_repositories.TestCaseRepoLoad.test_get_loads_evidence) ... ok
+test_get_loads_facts (test_repositories.TestCaseRepoLoad.test_get_loads_facts) ... ok
+test_get_returns_case (test_repositories.TestCaseRepoLoad.test_get_returns_case) ... ok
+test_get_returns_none_for_tombstone (test_repositories.TestCaseRepoLoad.test_get_returns_none_for_tombstone) ... ok
+test_save_concurrency (test_repositories.TestCaseRepoSave.test_save_concurrency) ... ok
+test_save_persists_facts (test_repositories.TestCaseRepoSave.test_save_persists_facts) ... ok
+test_redaction (test_repositories.TestEventRepo.test_redaction) ... ok
+test_no_child_repos (test_repositories.TestExports.test_no_child_repos) ... ok
+test_frozen_mapping_roundtrip (test_repositories.TestSerializers.test_frozen_mapping_roundtrip) ... ok
+test_provenance_roundtrip (test_repositories.TestSerializers.test_provenance_roundtrip) ... ok
+test_create_and_get (test_repositories.TestSessionRepo.test_create_and_get) ... ok
+test_all_16_tables (test_schema.TestAllTables.test_all_16_tables) ... ok
+test_state_rejects_bogus (test_schema.TestCasesCheck.test_state_rejects_bogus) ... ok
+test_json_provenance_rejects_invalid (test_schema.TestFactsCheck.test_json_provenance_rejects_invalid) ... ok
+test_status_rejects_bogus (test_schema.TestFactsCheck.test_status_rejects_bogus) ... ok
+test_delete_blocked_by_fact (test_schema.TestFkDeleteRestrict.test_delete_blocked_by_fact) ... ok
+test_indexes (test_schema.TestIndexes.test_indexes) ... ok
+test_explicit_commit_inside_block (test_transaction.TestExplicitCommitInsideBlock.test_explicit_commit_inside_block) ... ok
+test_terminal_uow_does_not_expose_connection_for_new_writes (test_transaction.TestExplicitCommitInsideBlock.test_terminal_uow_does_not_expose_connection_for_new_writes) ... ok
+test_explicit_rollback_allows_safe_aborts (test_transaction.TestExplicitRollbackInsideBlock.test_explicit_rollback_allows_safe_aborts) ... ok
+test_unit_of_work_rejects_a_preexisting_external_transaction (test_transaction.TestExternalTransactionBoundary.test_unit_of_work_rejects_a_preexisting_external_transaction) ... ok
+test_non_sqlite_connection_rejected (test_transaction.TestInvalidConnectionType.test_non_sqlite_connection_rejected) ... ok
+test_lifecycle_new_to_committed (test_transaction.TestLifecycleStates.test_lifecycle_new_to_committed) ... ok
+test_lifecycle_new_to_rolled_back (test_transaction.TestLifecycleStates.test_lifecycle_new_to_rolled_back) ... ok
+test_nested_transaction_attempt_raises_transaction_error (test_transaction.TestNestedTransactionRaisesError.test_nested_transaction_attempt_raises_transaction_error) ... ok
+test_reentrant_same_uow_raises_transaction_error (test_transaction.TestNestedTransactionRaisesError.test_reentrant_same_uow_raises_transaction_error) ... ok
+test_cannot_reuse_committed_uow (test_transaction.TestNoReuseAfterCompletion.test_cannot_reuse_committed_uow) ... ok
+test_cannot_reuse_rolled_back_uow (test_transaction.TestNoReuseAfterCompletion.test_cannot_reuse_rolled_back_uow) ... ok
+test_commit_on_inactive_raises (test_transaction.TestNoReuseAfterCompletion.test_commit_on_inactive_raises) ... ok
+test_rollback_on_inactive_raises (test_transaction.TestNoReuseAfterCompletion.test_rollback_on_inactive_raises) ... ok
+test_commit_failure_raises_transaction_error (test_transaction.TestSqlite3ExceptionTranslation.test_commit_failure_raises_transaction_error)
+If COMMIT itself fails, we should raise TransactionError. ... ok
+test_sqlite3_exception_translation (test_transaction.TestSqlite3ExceptionTranslation.test_sqlite3_exception_translation)
+A sqlite3.OperationalError inside the block should propagate. ... ok
+test_transaction_commits_clean_insert (test_transaction.TestTransactionCommitsCleanInsert.test_transaction_commits_clean_insert) ... ok
+test_transaction_rolls_back_on_any_exception (test_transaction.TestTransactionRollsBackOnException.test_transaction_rolls_back_on_any_exception) ... ok
+
+----------------------------------------------------------------------
+Ran 82 tests in 0.099s
+
+OK

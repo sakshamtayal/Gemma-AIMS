@@ -1,0 +1,53 @@
+test_attachments_and_evidence_quarantine_checks (test_domain_invariants.TestDomainInvariants.test_attachments_and_evidence_quarantine_checks)
+Verify adding evidence. Quarantined evidence returns QuarantineOutcome instead of raising. ... ok
+test_case_creation_and_initial_invariants (test_domain_invariants.TestDomainInvariants.test_case_creation_and_initial_invariants)
+Verify Case aggregates are generated with consistent starting states and default lists. ... ok
+test_case_deletion_is_owner_authorized_and_terminal (test_domain_invariants.TestDomainInvariants.test_case_deletion_is_owner_authorized_and_terminal)
+Deletion writes a tombstone and blocks further aggregate mutation. ... ok
+test_case_does_not_own_session_records (test_domain_invariants.TestDomainInvariants.test_case_does_not_own_session_records)
+Sessions are security-context records, not Case aggregate state. ... ok
+test_export_approval_is_owner_authorized_and_digest_bound (test_domain_invariants.TestDomainInvariants.test_export_approval_is_owner_authorized_and_digest_bound)
+An export is released only after owner approval of its exact bytes. ... ok
+test_f1_entities_are_externally_immutable (test_domain_invariants.TestDomainInvariants.test_f1_entities_are_externally_immutable)
+F1: Fact/Evidence/Case entities cannot be mutated externally. ... ok
+test_f2_round2_dict_fields_are_deeply_immutable (test_domain_invariants.TestDomainInvariants.test_f2_round2_dict_fields_are_deeply_immutable)
+Nested mutable values cannot bypass entity immutability. ... ok
+test_f2_unauthorized_actor_cannot_confirm_facts (test_domain_invariants.TestDomainInvariants.test_f2_unauthorized_actor_cannot_confirm_facts)
+F2/F1 (round 2): Only owner or delegated citizen WITH a registered ... ok
+test_f3_events_are_redacted_on_external_access (test_domain_invariants.TestDomainInvariants.test_f3_events_are_redacted_on_external_access)
+F3: domain_events property returns redacted copies; raw events stay internal. ... ok
+test_f3_fact_confirmed_provenance_redacted (test_domain_invariants.TestDomainInvariants.test_f3_fact_confirmed_provenance_redacted)
+F3 (round 2): FactConfirmed.redact() redacts Provenance.source_id. ... ok
+test_f5_consent_grant_normalizes_mutable_set (test_domain_invariants.TestDomainInvariants.test_f5_consent_grant_normalizes_mutable_set)
+F5: ConsentGrant accepts a mutable set and normalizes to FrozenSet. ... ok
+test_f5_fact_confidence_validated (test_domain_invariants.TestDomainInvariants.test_f5_fact_confidence_validated)
+F5: Fact.confidence must be in [0.0, 1.0]. ... ok
+test_f7_case_created_emitted_on_construction (test_domain_invariants.TestDomainInvariants.test_f7_case_created_emitted_on_construction)
+F7: Case construction emits a CaseCreated event. ... ok
+test_f7_planning_can_skip_to_review (test_domain_invariants.TestDomainInvariants.test_f7_planning_can_skip_to_review)
+F7: PLANNING -> REVIEW is a valid transition (skip drafting). ... ok
+test_fact_confirmation_and_provenance_flow (test_domain_invariants.TestDomainInvariants.test_fact_confirmation_and_provenance_flow)
+Validate Fact confirmation state transitions from proposed to confirmed and updates metadata. ... ok
+test_fact_corrections_preserve_lineage (test_domain_invariants.TestDomainInvariants.test_fact_corrections_preserve_lineage)
+Test correcting a fact. It deprecates/sets the old fact as corrected, and appends the new corrected fact. ... ok
+test_fact_unknown_contested_and_deleted_paths (test_domain_invariants.TestDomainInvariants.test_fact_unknown_contested_and_deleted_paths)
+The documented Fact lifecycle retains unknown, contested, and deleted states. ... ok
+test_optimistic_revision_protects_concurrent_writes (test_domain_invariants.TestDomainInvariants.test_optimistic_revision_protects_concurrent_writes)
+Test expected_revision mismatch prevents collision update mutations. ... ok
+test_satisfies_valid_state_transitions (test_domain_invariants.TestDomainInvariants.test_satisfies_valid_state_transitions)
+Test standard procedural case progress transition flow matches sequence diagrams. ... ok
+test_session_expiry_and_granular_consent_checks (test_domain_invariants.TestDomainInvariants.test_session_expiry_and_granular_consent_checks)
+Assert session validations and ConsentGrants block accesses without appropriate consent scopes. ... ok
+test_timeline_accepts_any_valid_iana_timezone (test_domain_invariants.TestDomainInvariants.test_timeline_accepts_any_valid_iana_timezone)
+Timezone validation supports NRIs without hardcoding a regional allowlist. ... ok
+test_unsupported_scope_transitions_are_reprinted_deterministically (test_domain_invariants.TestDomainInvariants.test_unsupported_scope_transitions_are_reprinted_deterministically)
+Ensure skipping state machine slots or breaking constraints raises InvalidStateTransitionError. ... ok
+test_verification_failures_are_normalized_to_an_immutable_tuple (test_domain_invariants.TestDomainInvariants.test_verification_failures_are_normalized_to_an_immutable_tuple)
+Frozen events must not retain caller-owned mutable failure lists. ... ok
+test_domain_depends_only_on_stdlib_and_itself (test_package_boundaries.TestDomainPackageBoundaries.test_domain_depends_only_on_stdlib_and_itself)
+Domain must remain independent of adapters, services, and frameworks. ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.023s
+
+OK

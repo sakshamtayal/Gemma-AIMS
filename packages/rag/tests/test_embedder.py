@@ -33,9 +33,10 @@ class TestLocalEmbedder(unittest.TestCase):
         self.assertEqual(LocalEmbedderAdapter(dim=64).embed([]), [])
 
     def test_shape(self):
-        r = LocalEmbedderAdapter(dim=32).embed(["hello", "world"])
+        adapter = LocalEmbedderAdapter(dim=32)
+        r = adapter.embed(["hello", "world"])
         self.assertEqual(len(r), 2)
-        self.assertTrue(all(len(v) == 32 for v in r))
+        self.assertTrue(all(len(v) == adapter.embedding_dim() for v in r))
 
 
 class TestRemoteEmbedder(unittest.TestCase):

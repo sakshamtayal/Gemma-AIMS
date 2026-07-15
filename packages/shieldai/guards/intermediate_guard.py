@@ -10,6 +10,7 @@ Does NOT fetch sources — receives them from caller (Workflow).
 from typing import Tuple, Dict, List
 
 from packages.domain import Citation
+from packages.domain.value_objects import Jurisdiction
 from packages.shieldai._types import IntermediateVerdict, CitationResult, GroundingResult
 from packages.shieldai.citation.existence import CitationExistenceChecker
 from packages.shieldai.citation.integrity import CitationIntegrityChecker
@@ -30,7 +31,7 @@ class IntermediateGuard:
         citations: Tuple[Citation, ...],
         claims: List[str],
         section_texts: Dict[str, str],
-        jurisdiction: str = "IN",
+        jurisdiction: Jurisdiction = Jurisdiction.IN,
     ) -> IntermediateVerdict:
         """Verify citations and grounding for retrieved/processed content.
 

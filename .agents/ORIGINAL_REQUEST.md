@@ -98,6 +98,52 @@ Update all test database inserts in `packages/database/tests/test_concurrency.py
 ### R3. Fix Docstring and Comment Contradictions
 Correct the module docstring and the internal comments inside the `__exit__` method of the `UnitOfWork` class in `packages/database/transaction.py` to resolve contradictions regarding transaction body exceptions. Ensure it clearly states that database query exceptions arising during the transaction body propagate directly (unwrapped) to the caller for mapping by repositories, whereas transaction lifecycle commands (BEGIN, COMMIT, ROLLBACK) are wrapped and raised as `TransactionError`.
 
+## Follow-up — 2026-07-15T07:08:57Z
+
+Build the complete AI Engine Abstraction Layer (`packages/ai`) for NyayaBot, establishing an offline-first, model-agnostic, grammar-enforced, and token-budgeted pipeline.
+
+Working directory: /home/lakshay/Desktop/projects/gemma
+Integrity mode: development
+
+## Requirements
+
+### R1. Unified Interfaces & Base Schemas (`errors.py`, `interfaces.py`)
+1. Create `packages/ai/errors.py` with the standard AI exception hierarchy: `AIException` (base), `ConfigurationError`, `InferenceTimeoutError`, `ContextOverflowError`, `ResponseParsingError`, and `BackendFallbackExhaustedError`.
+2. Create `packages/ai/interfaces.py` containing Pydantic V2 schemas for `AIRequest`, `AIResponse`, and the abstract base class `AIModelAdapter` with `complete` and `count_tokens` methods.
+
+### R2. Serializer Layer & Structured Mapping Proxy (`serializers.py`)
+1. Create `packages/ai/serializers.py` providing recursive dict-freezer mapping proxy encoders/decoders to prevent nested `mappingproxy` serialization crashes in `json.dumps`.
+
+### R3. Token Estimator & Prompt Builder (`prompt.py`)
+1. Create `packages/ai/prompt.py` implementing `PromptBuilder` and token-counting rules (using a deterministic 1 token ≈ 4 characters rule).
+2. Enforce strict budget limits based on model configurations (e.g. 2048-token context ceilings on ultra-compact models, throwing `ContextOverflowError` when limits are breached).
+
+### R4. Compile Jinja2 Worker Templates (`templates/`)
+1. Create `packages/ai/templates/` folder and populate it with Jinja2 system prompt templates for AI workers: `intake.j2`, `planner.j2`, `synthesizer.j2`, and `drafter.j2`.
+
+### R5. Interoperable Adapters (`adapters/`)
+1. Create `packages/ai/adapters/` submodule.
+2. Implement `LlamaCppAdapter` in `llama_cpp.py` communicating with the llama.cpp `/completion` web endpoint. It must recursively convert Pydantic response schemas into standard GBNF grammars and pass them to the model, and implement robust retries via `tenacity`.
+3. Implement `OpenAIStyleAdapter` in `openai_style.py` representing OpenAI compatibility mapping for Ollama/vLLM.
+
+### R6. Engine Fallback Handler (`engine.py`)
+1. Implement `InferenceEngine` in `packages/ai/engine.py` coordinating the primary and fallback adapters.
+2. If the primary adapter (e.g. `LlamaCppAdapter`) fails due to timeouts/connection issues, it must automatically fall back to the backup adapter (e.g. `OpenAIStyleAdapter`/Ollama) and log the event.
+
+### R7. Package Exports & Configurations
+1. Implement `packages/ai/__init__.py` exporting only the 5 public protocols/abstract schemas, exceptions, and `InferenceEngine`.
+2. Create `packages/ai/pyproject.toml` with clean dependencies (pydantic, tenacity, jinja2, requests, domain).
+
+## Acceptance Criteria
+
+### Test Verification
+- [ ] Implement `packages/ai/tests/test_serializers.py`, `test_prompt.py`, `test_engine.py`, and `test_adapters.py`.
+- [ ] Run `python -m unittest discover -s packages/ai/tests -p "test_*.py" -v` and confirm all tests pass cleanly.
+- [ ] `test_recursive_mapping_proxy_serialization`: Asserts that complex, deeply nested dictionary shapes convert to validated Pydantic models.
+- [ ] `test_prompt_builder_budget_enforcement`: Asserts that when a Case context exceeds the budgeted sliding ceiling bounds, `PromptBuilder` throws `ContextOverflowError` before executing completion.
+- [ ] `test_inference_engine_transparent_fallback`: Sets up a Mock Connection; simulates raw TCP timeout on Client prime adapter then asserts the engine automatically falls over to standard Ollama adapter and returns successful payload.
+- [ ] `test_grammar_enforced_parsing_safety`: Inserts broken JSON output from adapter (e.g. malformed JSON returned due to model issue), and asserts standard parsing logic intercepts it as a clean local `ResponseParsingError` without crashing.
+
 ## Acceptance Criteria
 
 ### Test Verification
