@@ -21,8 +21,9 @@ class TestAPIEndpoints(unittest.TestCase):
         patcher = patch("packages.api.routers.cases._orch")
         self.mock_orch = patcher.start()
         self.addCleanup(patcher.stop)
-        # Mock needs _conn for UnitOfWork
-        self.mock_orch.return_value._conn = MagicMock()
+        # Mock needs _conn with real sqlite3.Connection for UnitOfWork
+        import sqlite3
+        self.mock_orch.return_value._conn = sqlite3.connect(":memory:")
 
     # ── GET / ────────────────────────────────────────────────────────────
 
