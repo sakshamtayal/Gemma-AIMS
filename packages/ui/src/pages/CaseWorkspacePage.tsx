@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
-import { useCase, useResearch, useGenerateDraft, useVerify } from '@/hooks'
+import { useCase, useResearch, useGenerateDraft, useVerify, useFollowUp } from '@/hooks'
 import { AppLayout } from '@/layouts/AppLayout'
 import { Card } from '@/components/Card'
 import { Button } from '@/components/Button'
@@ -10,7 +10,7 @@ import { TrustReportCard } from '@/components/TrustReportCard'
 import { WorkflowStatusCard } from '@/components/WorkflowStatus'
 import { pushToast } from '@/components/Toast'
 import { formatDate } from '@/lib/format'
-import { Search, FileText, Shield, MessageSquare, Paperclip } from 'lucide-react'
+import { Search, FileText, Shield, MessageSquare, Paperclip, Send } from 'lucide-react'
 import { useState } from 'react'
 
 export function CaseWorkspacePage() {
@@ -19,7 +19,9 @@ export function CaseWorkspacePage() {
   const research = useResearch(caseId!)
   const draft = useGenerateDraft(caseId!)
   const verify = useVerify(caseId!)
+  const followUp = useFollowUp(caseId!)
   const [message, setMessage] = useState('')
+  const [conversation, setConversation] = useState<Array<{ role: 'user' | 'ai'; text: string }>>([])
 
   if (isLoading) return <AppLayout caseId={caseId}><div className="p-8"><LoadingIndicator label="Loading case…" /></div></AppLayout>
   if (error) return <AppLayout caseId={caseId}><div className="p-8"><Card><p className="text-danger text-sm">Failed to load case: {(error as Error).message}</p></Card></div></AppLayout>
@@ -27,8 +29,13 @@ export function CaseWorkspacePage() {
 
   const handleResearch = async () => {
     try {
-      await research.mutateAsync()
-      pushToast({ type: 'success', title: 'Research started', message: 'Authorities retrieved.' })
+      const res = await research.mutateAsync()
+      // Show AI research output in the conversation panel
+      const aiContent = res.retrieved_context?.[0]?.content || ''
+      if (aiContent) {
+        setConversation((prev) => [...prev, { role: 'ai', text: aiContent }])
+      }
+      pushToast({ type: 'success', title: 'Research complete', message: `${res.authorities.length} authorities found.` })
     } catch (e) {
       pushToast({ type: 'error', title: 'Research failed', message: (e as Error).message })
     }
@@ -49,16 +56,18 @@ export function CaseWorkspacePage() {
       pushToast({ type: 'error', title: 'Verification failed', message: (e as Error).message })
     }
   }
-
   const handleSend = async () => {
-    if (!message.trim()) return
-    const msg = message
+    const text = message.trim()
+    if (!text) return
+    setConversation((prev) => [...prev, { role: 'user', text }])
     setMessage('')
     try {
-      await research.mutateAsync({ query: msg } as any)
-      pushToast({ type: 'success', title: 'Question sent', message: msg })
+      const res = await followUp.mutateAsync(text)
+      const aiText = res.retrieved_context?.[0]?.content || 'No response received.'
+      setConversation((prev) => [...prev, { role: 'ai', text: aiText }])
     } catch (e) {
-      pushToast({ type: 'error', title: 'Question failed', message: (e as Error).message })
+      pushToast({ type: 'error', title: 'Follow-up failed', message: (e as Error).message })
+      setConversation((prev) => [...prev, { role: 'ai', text: 'An error occurred. Please try again.' }])
     }
   }
 
@@ -127,13 +136,35 @@ export function CaseWorkspacePage() {
           {/* CENTER: Conversation + Drafts */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             <Card title="Conversation" action={<MessageSquare className="h-4 w-4 text-text-muted" />}>
-              <div className="space-y-3 min-h-[200px]">
+              <div className="space-y-3 min-h-[200px] max-h-[400px] overflow-y-auto">
                 <div className="text-sm text-text-secondary">
                   {caseData.description}
                 </div>
-                <div className="text-xs text-text-muted pt-2 border-t border-border-subtle">
-                  Describe your legal problem above. The AI agent will analyze it and propose next steps.
-                </div>
+                {conversation.map((msg, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-md px-3 py-2 text-sm ${
+                      msg.role === 'user'
+                        ? 'bg-accent/10 text-accent ml-8 text-right'
+                        : 'bg-bg-hover text-text-primary mr-8'
+                    }`}
+                  >
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-text-muted mb-1">
+                      {msg.role === 'user' ? 'You' : 'NyayaBot AI'}
+                    </span>
+                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                  </div>
+                ))}
+                {followUp.isPending && (
+                  <div className="bg-bg-hover text-text-muted rounded-md px-3 py-2 text-sm mr-8 animate-pulse">
+                    NyayaBot AI is thinking…
+                  </div>
+                )}
+                {conversation.length === 0 && (
+                  <div className="text-xs text-text-muted pt-2 border-t border-border-subtle">
+                    Describe your legal problem above. The AI agent will analyze it and propose next steps.
+                  </div>
+                )}
               </div>
               <div className="mt-4 flex gap-2">
                 <input
@@ -141,9 +172,12 @@ export function CaseWorkspacePage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Ask a follow-up question…"
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleSend() }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
+                  disabled={followUp.isPending}
                 />
-                <Button variant="primary" onClick={handleSend}>Send</Button>
+                <Button variant="primary" onClick={handleSend} loading={followUp.isPending}>
+                  <Send className="h-4 w-4" />
+                </Button>
               </div>
             </Card>
 

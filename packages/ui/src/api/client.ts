@@ -75,6 +75,12 @@ export const apiClient = {
   verify: (caseId: string) =>
     request<VerifyResponse>(`/cases/${caseId}/verify`, { method: 'POST' }),
 
+  followUp: (caseId: string, message: string) =>
+    request<ResearchResponse>(`/cases/${caseId}/followup`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    }),
+
   getTrustReport: (caseId: string) =>
     request<TrustReport>(`/cases/${caseId}/trust-report`),
 }

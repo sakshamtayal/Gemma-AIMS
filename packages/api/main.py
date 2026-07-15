@@ -81,7 +81,7 @@ def _init_orchestrator():
         case_repo=repo, conn=conn, engine=engine, prompt_builder=builder,
         input_guard=input_guard, intermediate_guard=intermediate_guard,
         output_guard=output_guard, tool_registry=registry,
-        config=WorkflowConfig(transactional_commit=False),
+        config=WorkflowConfig(transactional_commit=True),
     )
 
 

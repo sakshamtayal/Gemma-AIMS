@@ -1,1 +1,1 @@
-export { useHealth, useCases, useCase, useTrustReport, useCreateCase, useResearch, useGenerateDraft, useVerify, queryKeys } from './useQueries'
+export { useHealth, useCases, useCase, useTrustReport, useCreateCase, useResearch, useGenerateDraft, useVerify, useFollowUp, queryKeys } from './useQueries'

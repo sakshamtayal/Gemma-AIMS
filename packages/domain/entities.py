@@ -172,6 +172,11 @@ class Draft:
     
     fact_bindings is recursively frozen on construction so nested values
     cannot be mutated outside the aggregate.
+
+    draft_type, title, content are extended fields used by the API layer to
+    store the AI-generated document text alongside the structural template
+    metadata. They default to empty strings so that existing domain code
+    that does not supply them continues to work unchanged.
     """
     id: str
     template_version: str
@@ -179,6 +184,10 @@ class Draft:
     approval_state: ApprovalState
     fact_bindings: Mapping[str, Any] = field(default_factory=dict)
     placeholders: Tuple[str, ...] = field(default_factory=tuple)
+    # Extended fields for AI-generated document content
+    draft_type: str = ""
+    title: str = ""
+    content: str = ""
 
     def __post_init__(self):
         if not self.id.strip():

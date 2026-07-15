@@ -20,6 +20,7 @@ from packages.database.exceptions import MigrationError
 from packages.database.migrations.base import Migration
 from packages.database.migrations.v001_initial import MigrationV001
 from packages.database.migrations.v002_sessions import MigrationV002
+from packages.database.migrations.v003_draft_content import MigrationV003
 
 
 # ── Registry ──────────────────────────────────────────────────────────────────
@@ -27,6 +28,7 @@ from packages.database.migrations.v002_sessions import MigrationV002
 MIGRATIONS: List[Migration] = [
     MigrationV001(),
     MigrationV002(),
+    MigrationV003(),
 ]
 
 

@@ -38,8 +38,17 @@ export function useCase(caseId: string | undefined) {
 export function useTrustReport(caseId: string | undefined) {
   return useQuery({
     queryKey: caseId ? queryKeys.trustReport(caseId) : ['trust', 'undefined'],
-    queryFn: () => apiClient.getTrustReport(caseId!),
+    queryFn: async () => {
+      try {
+        return await apiClient.getTrustReport(caseId!)
+      } catch (e: any) {
+        // 404 = no report yet — treat as null instead of error
+        if (e?.status === 404) return null
+        throw e
+      }
+    },
     enabled: !!caseId,
+    retry: false,
   })
 }
 
@@ -76,6 +85,16 @@ export function useVerify(caseId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.case(caseId) })
       qc.invalidateQueries({ queryKey: queryKeys.trustReport(caseId) })
+    },
+  })
+}
+
+export function useFollowUp(caseId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (message: string) => apiClient.followUp(caseId, message),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.case(caseId) })
     },
   })
 }

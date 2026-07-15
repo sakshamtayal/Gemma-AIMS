@@ -450,10 +450,12 @@ class SQLiteCaseRepository:
         self._conn.execute(
             "INSERT INTO drafts (id, case_id, template_version, "
             "verification_state, approval_state, fact_bindings, placeholders, "
-            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "draft_type, title, content, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (draft.id, case_id, draft.template_version,
              draft.verification_state.value, draft.approval_state.value,
              fact_bindings, json.dumps(list(draft.placeholders)),
+             draft.draft_type, draft.title, draft.content,
              datetime.now(timezone.utc).isoformat()),
         )
 
@@ -582,12 +584,17 @@ class SQLiteCaseRepository:
         for row in rows:
             fact_bindings = deserialize_frozen_mapping(row["fact_bindings"])
             placeholders = tuple(json.loads(row["placeholders"]))
+            # draft_type/title/content may be absent in rows written before v003
+            row_keys = row.keys() if hasattr(row, 'keys') else dict(row).keys()
             results.append(Draft(
                 id=row["id"], template_version=row["template_version"],
                 verification_state=VerificationState(row["verification_state"]),
                 approval_state=ApprovalState(row["approval_state"]),
                 fact_bindings=fact_bindings,
                 placeholders=placeholders,
+                draft_type=row["draft_type"] if "draft_type" in row_keys else "",
+                title=row["title"] if "title" in row_keys else "",
+                content=row["content"] if "content" in row_keys else "",
             ))
         return results
 

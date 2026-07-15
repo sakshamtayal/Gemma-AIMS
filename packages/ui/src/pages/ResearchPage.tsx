@@ -105,15 +105,17 @@ export function ResearchPage() {
 
         {context.length > 0 && (
           <div>
-            <h2 className="text-sm font-semibold text-text-secondary mb-3 uppercase tracking-wider">Retrieved Context</h2>
+            <h2 className="text-sm font-semibold text-text-secondary mb-3 uppercase tracking-wider">AI Analysis</h2>
             <div className="space-y-2">
               {context.map((ctx) => (
                 <Card key={ctx.chunk_id}>
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs text-text-muted">{ctx.source}</span>
-                    <span className="text-xs font-mono text-accent">{(ctx.score * 100).toFixed(1)}%</span>
+                    {ctx.chunk_id !== 'ai-response' && (
+                      <span className="text-xs font-mono text-accent">{(ctx.score * 100).toFixed(1)}%</span>
+                    )}
                   </div>
-                  <p className="text-sm text-text-secondary">{ctx.content}</p>
+                  <p className="text-sm text-text-secondary whitespace-pre-wrap">{ctx.content}</p>
                 </Card>
               ))}
             </div>
