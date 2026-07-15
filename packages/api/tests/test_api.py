@@ -101,6 +101,7 @@ class TestAPIEndpoints(unittest.TestCase):
         self.mock_orch.return_value.process = _async_return(
             _agent_response("c1", "completed", "LEGAL NOTICE")
         )
+        self.mock_orch.return_value.case_repo.get.return_value = None
         resp = self.client.post("/cases/c1/draft", json={"draft_type": "legal_notice"})
         self.assertEqual(resp.status_code, 200)
         self.assertIn("draft", resp.json())
@@ -109,6 +110,7 @@ class TestAPIEndpoints(unittest.TestCase):
         self.mock_orch.return_value.process = _async_return(
             _agent_response("c1", "completed", "content")
         )
+        self.mock_orch.return_value.case_repo.get.return_value = None
         resp = self.client.post("/cases/c1/draft")
         self.assertEqual(resp.status_code, 200)
 
