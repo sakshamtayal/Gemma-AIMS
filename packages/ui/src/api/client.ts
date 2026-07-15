@@ -39,7 +39,7 @@ async function request<T>(
     try {
       body = await res.json()
     } catch {
-      body = await res.text()
+      body = res.statusText || `HTTP ${res.status}`
     }
     throw new ApiClientError(res.status, body)
   }

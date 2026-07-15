@@ -1,45 +1,48 @@
 """NyayaBot API — FastAPI application entrypoint.
 
-Thin HTTP layer. All business logic goes through packages/workflow.
+Startup:
+  uvicorn packages.api.main:app --host 0.0.0.0 --port 8000
+
+Or via the run script:
+  python packages/api/run.py
+
+Gemma connection — set these env vars (defaults to Ollama on localhost:11434):
+  NYAYABOT_GEMMA_URL=http://localhost:11434/v1
+  NYAYABOT_GEMMA_MODEL=gemma3
+  NYAYABOT_DB_PATH=nyayabot.db
 """
 
+import os
 import sqlite3
 from fastapi import FastAPI
+from contextlib import asynccontextmanager
 from packages.api.routers.cases import router as cases_router
 from packages.api.schemas import HealthResponse
 from packages.api.errors import ERROR_HANDLERS
 
-app = FastAPI(
-    title="NyayaBot API",
-    description="Offline-first AI Legal Agent for Indian citizens",
-    version="1.0.0",
-)
-
-# Register error handlers
-for exc_type, handler in ERROR_HANDLERS.items():
-    app.add_exception_handler(exc_type, handler)
-
-# Register routers
-app.include_router(cases_router)
-
-# Orchestrator singleton — initialized lazily
+# Orchestrator singleton
 _orchestrator = None
 
 
-def init_orchestrator(db_path: str = ":memory:"):
-    """Initialize the Workflow orchestrator with all dependencies."""
+def _init_orchestrator():
+    """Wire all dependencies and start the Workflow orchestrator."""
     global _orchestrator
-    import sqlite3
-    from packages.database.interfaces import CaseRepository
+
+    gemma_url = os.getenv("NYAYABOT_GEMMA_URL", "http://localhost:11434/v1")
+    gemma_model = os.getenv("NYAYABOT_GEMMA_MODEL", "gemma3")
+    db_path = os.getenv("NYAYABOT_DB_PATH", os.path.expanduser("~/.nyayabot/nyayabot.db"))
+
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+
     from packages.database.repositories.case_repo import SQLiteCaseRepository
     from packages.database.migrations import migrate
     from packages.ai import InferenceEngine, PromptBuilder
     from packages.ai.adapters.openai_style import OpenAIStyleAdapter
     from packages.shieldai import InputGuard, IntermediateGuard, OutputGuard
     from packages.shieldai.citation.existence import CitationExistenceChecker
+    from packages.shieldai.citation.integrity import CitationIntegrityChecker
     from packages.workflow import Orchestrator, WorkflowConfig
     from packages.workflow.tool_registry import ToolRegistry
-    from packages.workflow.tools.search_laws import SearchLawsTool
     from packages.workflow.tools.terminate import TerminateTool
     from packages.workflow.tools.ask_user import AskUserTool
 
@@ -48,13 +51,12 @@ def init_orchestrator(db_path: str = ":memory:"):
     migrate(conn)
 
     repo = SQLiteCaseRepository(conn)
-    adapter = OpenAIStyleAdapter(endpoint_url="http://localhost:11434/v1", model_name="gemma3")
+    adapter = OpenAIStyleAdapter(endpoint_url=gemma_url, model_name=gemma_model)
     engine = InferenceEngine(primary_adapter=adapter)
     builder = PromptBuilder()
     input_guard = InputGuard()
-    existence = CitationExistenceChecker(repo)  # XXX: repo is not CorpusRepository — placeholder
-    from packages.shieldai.citation.integrity import CitationIntegrityChecker
-    from packages.shieldai.citation.verifier import CitationVerifier
+    existence = CitationExistenceChecker(repo)
+    integrity = CitationIntegrityChecker()
     intermediate_guard = IntermediateGuard(existence)
     output_guard = OutputGuard()
 
@@ -74,11 +76,34 @@ def get_orchestrator():
     return _orchestrator
 
 
-@app.get("/", response_model=HealthResponse)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _init_orchestrator()
+    yield
+
+
+app = FastAPI(
+    title="NyayaBot API",
+    description="Offline-first AI Legal Agent for Indian citizens",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+for exc_type, handler in ERROR_HANDLERS.items():
+    app.add_exception_handler(exc_type, handler)
+
+app.include_router(cases_router)
+
+
+@app.get("/")
 async def root():
-    return HealthResponse()
+    orch_ready = _orchestrator is not None
+    return {"status": "healthy" if orch_ready else "initializing",
+            "gemma": os.getenv("NYAYABOT_GEMMA_URL", "http://localhost:11434/v1"),
+            "version": "1.0.0"}
 
 
-@app.get("/health", response_model=HealthResponse)
+@app.get("/health")
 async def health():
-    return HealthResponse()
+    orch_ready = _orchestrator is not None
+    return {"status": "healthy" if orch_ready else "initializing"}

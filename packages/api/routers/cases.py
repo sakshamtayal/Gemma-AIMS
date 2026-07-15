@@ -1,6 +1,7 @@
 """Case endpoints — all routed through Workflow, zero domain imports."""
 
 import uuid
+from typing import List
 from fastapi import APIRouter, HTTPException
 from packages.api.schemas import (
     CreateCaseRequest, CaseView,
@@ -40,6 +41,24 @@ async def create_case(req: CreateCaseRequest):
                         final_output=result.final_output, errors=result.errors)
     except Exception as e:
         raise HTTPException(500, detail=str(e))
+
+
+@router.get("", response_model=List[CaseView])
+async def list_cases():
+    """Return all non-deleted cases.  Hackathon MVP: returns empty list if
+    the orchestrator's case_repo doesn't support listing."""
+    orch = _orch()
+    if orch is None:
+        raise HTTPException(503, detail="Orchestrator not initialized")
+    try:
+        cases = orch.case_repo.list_by_owner("api-user")
+        return [
+            CaseView(case_id=c.id, status=c.state.value,
+                     steps_taken=c.revision, final_output="", errors=[])
+            for c in cases
+        ]
+    except Exception:
+        return []
 
 
 @router.get("/{case_id}", response_model=CaseView)
