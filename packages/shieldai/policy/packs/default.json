@@ -1,0 +1,59 @@
+{
+  "name": "default",
+  "version": "1.0",
+  "jurisdiction": "*",
+  "disclaimer_template": "This is not legal advice. For authoritative guidance, consult a qualified legal professional registered with the Bar Council of India.",
+  "escalation_keywords": ["file_case", "court_filing", "arrest", "criminal_complaint", "emergency"],
+  "rules": [
+    {
+      "name": "deny_criminal_advice",
+      "type": "deny",
+      "condition": {
+        "op": "contains",
+        "field": "action",
+        "value": "criminal"
+      },
+      "message": "Criminal legal advice requires human attorney review."
+    },
+    {
+      "name": "deny_out_of_jurisdiction",
+      "type": "deny",
+      "condition": {
+        "op": "equals",
+        "field": "jurisdiction",
+        "value": "UNKNOWN"
+      },
+      "message": "Case jurisdiction must be specified before legal analysis."
+    },
+    {
+      "name": "warn_escalation",
+      "type": "warn",
+      "condition": {
+        "op": "contains",
+        "field": "action",
+        "value": "escalate"
+      },
+      "message": "Escalation recommended — consult human legal professional."
+    },
+    {
+      "name": "deny_unauthorized_tool",
+      "type": "deny",
+      "condition": {
+        "op": "in",
+        "field": "tool",
+        "value": "file_court_document,register_case,notify_police"
+      },
+      "message": "This tool requires human authorization."
+    },
+    {
+      "name": "require_disclaimer",
+      "type": "deny",
+      "condition": {
+        "op": "contains",
+        "field": "action",
+        "value": "draft"
+      },
+      "message": "Drafted content must include a disclaimer."
+    }
+  ]
+}
