@@ -46,7 +46,7 @@ def _init_orchestrator():
     from packages.workflow.tools.terminate import TerminateTool
     from packages.workflow.tools.ask_user import AskUserTool
 
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.execute("PRAGMA foreign_keys = ON")
     migrate(conn)
 
