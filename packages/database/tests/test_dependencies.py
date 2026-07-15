@@ -21,7 +21,7 @@ STDLIB_MODULES = {
     "abc", "ast", "asyncio", "base64", "collections", "contextlib",
     "copy", "dataclasses", "datetime", "enum", "functools", "hashlib",
     "inspect", "io", "itertools", "json", "logging", "os", "pathlib", "re",
-    "sqlite3", "struct", "subprocess", "sys", "threading", "time",
+    "sqlite3", "struct", "subprocess", "sys", "tempfile", "threading", "time",
     "tomllib", "types", "typing", "typing_extensions", "unittest", "uuid", "warnings", "zoneinfo",
 }
 

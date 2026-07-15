@@ -76,7 +76,7 @@ class TestPublicAPI(unittest.TestCase):
     """The public API must match exactly — no extras, no omissions."""
 
     def test_all_exports_match_protocols(self):
-        """__init__.py must export exactly the 5 protocols + 5 exceptions."""
+        """__init__.py exposes protocols, transaction boundary, and exceptions only."""
         from packages.database import __all__
         expected = {
             "CaseRepository",
@@ -84,6 +84,8 @@ class TestPublicAPI(unittest.TestCase):
             "CorpusRepository",
             "EventRepository",
             "AuditEventRepository",
+            "UnitOfWork",
+            "TransactionState",
             "DatabaseException",
             "DatabaseConnectionError",
             "QueryError",
@@ -91,7 +93,7 @@ class TestPublicAPI(unittest.TestCase):
             "MigrationError",
         }
         self.assertEqual(set(__all__), expected)
-        self.assertEqual(len(__all__), 10)
+        self.assertEqual(len(__all__), 12)
 
     def test_init_exports_every_protocol(self):
         """Direct __init__ export: every protocol must be a Protocol subclass."""

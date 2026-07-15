@@ -29,6 +29,7 @@ from packages.database.exceptions import (
     TransactionError,
     MigrationError,
 )
+from packages.database.transaction import UnitOfWork, TransactionState
 
 __all__ = [
     "CaseRepository",
@@ -36,6 +37,8 @@ __all__ = [
     "CorpusRepository",
     "EventRepository",
     "AuditEventRepository",
+    "UnitOfWork",
+    "TransactionState",
     "DatabaseException",
     "DatabaseConnectionError",
     "QueryError",
