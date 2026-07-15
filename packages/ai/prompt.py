@@ -31,7 +31,17 @@ class MockMessage(dict):
 class PromptBuilder:
     """Renders Jinja2 system prompt templates and manages context/history truncation."""
 
-    def __init__(self, template_dir: Optional[str] = None):
+    def __init__(self, template_dir: Optional[str] = None, context_window: int = 8192):
+        """Initialize the prompt builder.
+
+        Args:
+            template_dir: Optional override for the Jinja2 template directory.
+                Defaults to packages/ai/templates.
+            context_window: Maximum total tokens (prompt + response) the target
+                model can accept. Defaults to 8192 (Gemma minimum). Override
+                per adapter — e.g. 4096 for ultra-compact models, 32768 for
+                Gemma 2 long-context.
+        """
         is_default = template_dir is None
         if template_dir is None:
             template_dir = os.path.join(os.path.dirname(__file__), "templates")
@@ -41,6 +51,7 @@ class PromptBuilder:
             except PermissionError:
                 pass
         self.template_dir = template_dir
+        self.context_window = context_window
         self.env = jinja2.Environment(loader=jinja2.FileSystemLoader(self.template_dir))
 
     @staticmethod
@@ -86,12 +97,14 @@ class PromptBuilder:
         context: Dict[str, Any],
         history: List[Any],
         max_tokens: int,
-        context_ceiling: int = 2048,
+        context_ceiling: Optional[int] = None,
     ) -> str:
         """Renders the template, enforcing a sliding-window truncation on history.
 
         Raises ContextOverflowError if context ceiling is still exceeded and history is empty.
         """
+        if context_ceiling is None:
+            context_ceiling = self.context_window
         template = self.get_template(template_name)
 
         # Check if the template renders history internally

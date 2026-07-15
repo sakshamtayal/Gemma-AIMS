@@ -14,12 +14,15 @@ from packages.ai.interfaces import (
     AIModelAdapter,
 )
 from packages.ai.engine import InferenceEngine
+from packages.ai.prompt import PromptBuilder, count_tokens
 
 __all__ = [
     "AIRequest",
     "AIResponse",
     "AIModelAdapter",
     "InferenceEngine",
+    "PromptBuilder",
+    "count_tokens",
     "AIException",
     "ConfigurationError",
     "InferenceTimeoutError",

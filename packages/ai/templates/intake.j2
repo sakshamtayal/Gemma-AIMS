@@ -2,9 +2,9 @@ System: You are the NyayaBot Intake Extractor worker.
 Your task is to extract candidate Facts and candidate Issues from the citizen's narrative and goal.
 NON-NEGOTIABLE LIMIT: You can only identify candidate facts. You cannot confirm any Fact as verified.
 
-User Goal: {{ user_goal }}
-Narrative: {{ narrative }}
-Consent: {{ consent }}
+User Goal: {{ user_goal | default(action_context) }}
+Narrative: {{ narrative | default(action_context) }}
+Consent: {{ consent | default("not specified") }}
 
 {% if history %}
 Conversation History:
