@@ -34,7 +34,8 @@ class TestMigrationV001(unittest.TestCase):
 
     def test_initial_migration_creates_all_tables(self):
         applied = migrate(self.conn)
-        self.assertEqual(len(applied), 1)
+        self.assertEqual(len(applied), len(MIGRATIONS))
+        # v001 must be first
         self.assertIsInstance(applied[0], MigrationV001)
         rows = self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         actual = {r[0] for r in rows}
@@ -42,8 +43,9 @@ class TestMigrationV001(unittest.TestCase):
         self.assertSetEqual(missing, set(), f"Missing: {missing}")
 
     def test_v001_applies_exactly_once(self):
+        # With v002 also registered, migrate() applies both on first run
         applied1 = migrate(self.conn)
-        self.assertEqual(len(applied1), 1)
+        self.assertEqual(len(applied1), len(MIGRATIONS))
         applied2 = migrate(self.conn)
         self.assertEqual(len(applied2), 0)
 

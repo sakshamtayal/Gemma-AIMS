@@ -19,12 +19,14 @@ from typing import List, Dict
 from packages.database.exceptions import MigrationError
 from packages.database.migrations.base import Migration
 from packages.database.migrations.v001_initial import MigrationV001
+from packages.database.migrations.v002_sessions import MigrationV002
 
 
 # ── Registry ──────────────────────────────────────────────────────────────────
 
 MIGRATIONS: List[Migration] = [
     MigrationV001(),
+    MigrationV002(),
 ]
 
 
