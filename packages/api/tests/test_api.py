@@ -41,12 +41,14 @@ class TestAPIEndpoints(unittest.TestCase):
         self.mock_orch.return_value.process = _async_return(
             _agent_response("c1", "completed", "Case created")
         )
-        resp = self.client.post("/cases", json={"user_input": "I was evicted"})
+        resp = self.client.post("/cases", json={
+            "title": "Eviction Case", "description": "I was evicted"
+        })
         self.assertEqual(resp.status_code, 201)
-        self.assertEqual(resp.json()["case_id"], "c1")
+        self.assertEqual(resp.json()["id"], "c1")
 
     def test_create_case_empty_input_rejected(self):
-        resp = self.client.post("/cases", json={"user_input": ""})
+        resp = self.client.post("/cases", json={"title": "", "description": ""})
         self.assertEqual(resp.status_code, 422)
 
     # ── GET /cases (list) ───────────────────────────────────────────────

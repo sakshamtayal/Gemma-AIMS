@@ -15,6 +15,7 @@ Gemma connection — set these env vars (defaults to Ollama on localhost:11434):
 import os
 import sqlite3
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from packages.api.routers.cases import router as cases_router
 from packages.api.schemas import HealthResponse
@@ -91,6 +92,13 @@ app = FastAPI(
 
 for exc_type, handler in ERROR_HANDLERS.items():
     app.add_exception_handler(exc_type, handler)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(cases_router)
 

@@ -5,14 +5,18 @@ from pydantic import BaseModel, Field
 
 
 class CreateCaseRequest(BaseModel):
-    user_input: str = Field(..., min_length=1, description="User's legal problem description")
+    title: str = Field(..., min_length=1, description="Case title")
+    description: str = Field(..., min_length=1, description="Legal problem description")
+    jurisdiction: str = Field(default="IN", description="Jurisdiction code")
 
 
 class CaseView(BaseModel):
-    case_id: str
-    status: str
-    steps_taken: int
-    final_output: str
+    id: str = ""
+    title: str = ""
+    case_id: str = ""
+    status: str = ""
+    steps_taken: int = 0
+    final_output: str = ""
     errors: List[str] = []
 
 

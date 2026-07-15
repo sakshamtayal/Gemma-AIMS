@@ -30,13 +30,15 @@ def _actor() -> Actor:
 async def create_case(req: CreateCaseRequest):
     orch = _orch()
     case_id = str(uuid.uuid4())
+    user_input = f"{req.title}: {req.description}"
     try:
         result = await orch.process(
-            case_id=case_id, user_input=req.user_input, actor=_actor(),
+            case_id=case_id, user_input=user_input, actor=_actor(),
             correlation_id=f"create-{case_id}",
             idempotency_key=f"create-{case_id}",
         )
-        return CaseView(case_id=result.case_id, status=result.status,
+        return CaseView(id=result.case_id, title=req.title,
+                        case_id=result.case_id, status=result.status,
                         steps_taken=result.steps_taken,
                         final_output=result.final_output, errors=result.errors)
     except Exception as e:
