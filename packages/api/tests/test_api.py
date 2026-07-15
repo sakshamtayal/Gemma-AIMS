@@ -69,7 +69,7 @@ class TestAPIEndpoints(unittest.TestCase):
         self.mock_orch.return_value.case_repo.get.return_value = c
         resp = self.client.get("/cases/c1")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["case_id"], "c1")
+        self.assertEqual(resp.json()["id"], "c1")
 
     def test_get_case_not_found_returns_404(self):
         self.mock_orch.return_value.case_repo.get.return_value = None

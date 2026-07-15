@@ -31,6 +31,21 @@ async def create_case(req: CreateCaseRequest):
     orch = _orch()
     case_id = str(uuid.uuid4())
     user_input = f"{req.title}: {req.description}"
+
+    # Persist case to DB before orchestrator touches it
+    from packages.domain import Case
+    from packages.domain.value_objects import Jurisdiction, RetentionState
+    from packages.domain.lifecycle import CaseState
+    from packages.database.transaction import UnitOfWork
+    try:
+        j = Jurisdiction(req.jurisdiction) if req.jurisdiction in {j.value for j in Jurisdiction} else Jurisdiction.IN
+    except Exception:
+        j = Jurisdiction.IN
+    case = Case(id=case_id, owner="api-user", jurisdiction=j,
+                language="en", retention_state=RetentionState.STANDARD_3YR)
+    with UnitOfWork(orch._conn):
+        orch.case_repo.save(case, expected_revision=0, idempotency_key=f"create-{case_id}-init")
+
     try:
         result = await orch.process(
             case_id=case_id, user_input=user_input, actor=_actor(),
@@ -69,8 +84,9 @@ async def get_case(case_id: str):
     case = orch.case_repo.get(case_id)
     if case is None:
         raise HTTPException(404, detail=f"Case '{case_id}' not found")
-    return CaseView(case_id=case.id, status=case.state.value,
-                    steps_taken=case.revision, final_output="", errors=[])
+    return CaseView(id=case.id, title=case.id[:8], case_id=case.id,
+                    status=case.state.value, steps_taken=case.revision,
+                    final_output="", errors=[])
 
 
 @router.post("/{case_id}/research", response_model=ResearchResponse)
