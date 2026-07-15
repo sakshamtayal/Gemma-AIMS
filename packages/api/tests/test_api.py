@@ -23,7 +23,7 @@ class TestAPIEndpoints(unittest.TestCase):
         self.addCleanup(patcher.stop)
         # Mock needs _conn with real sqlite3.Connection for UnitOfWork
         import sqlite3
-        self.mock_orch.return_value._conn = sqlite3.connect(":memory:")
+        self.mock_orch.return_value._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
     # ── GET / ────────────────────────────────────────────────────────────
 
