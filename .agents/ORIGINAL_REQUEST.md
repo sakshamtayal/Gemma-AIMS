@@ -153,3 +153,42 @@ Integrity mode: development
 - [ ] `packages/database/tests/test_interfaces.py` validates that all public exports match the intended list of 14 items.
 - [ ] Docstring and comments inside `packages/database/transaction.py` accurately reflect that body query exceptions propagate unwrapped.
 
+## Follow-up — 2026-07-15T08:43:19Z
+
+Implement `packages/workflow` for NyayaBot, the ReAct loop orchestrator, following the specifications in `docs/WORKFLOW_IMPLEMENTATION_PLAN.md`.
+
+Working directory: /home/lakshay/Desktop/projects/gemma/packages/workflow
+Integrity mode: development
+
+## Requirements
+
+### R1. ReAct Loop and Tool Registry
+Implement the orchestrator running a bounded observe-act loop:
+- Parse and validate tool call parameters.
+- Dispatch execution to the 8 core tools (`search_laws`, `search_judgments`, `ask_user`, `draft_notice`, `draft_rti`, `draft_complaint`, `verify_citation`, `terminate`).
+- Terminate if max steps (15) is exceeded or when `terminate` tool is invoked.
+
+### R2. Guardrail Integration
+Call ShieldAI and RAG at the correct boundaries:
+- Call InputGuard before planner/LLM call.
+- Call RAG for context retrieval before completion.
+- Call OutputGuard/IntermediateGuard after tool execution.
+- Redact output if safety check demands revisions.
+
+### R3. State Machine and Lifecycle transitions
+Enforce valid case state transitions per `state_machine.py`. Transition the state or halt/escalate when thresholds (e.g. max steps or fallback exhausted) are reached.
+
+### R4. Transaction Coordination and Resume Strategy
+Ensure Case modifications, timeline events, and audit logs commit atomically. Reconstruct the agent's context from previous aggregate changes when resuming after a crash.
+
+## Acceptance Criteria
+
+### Execution Correctness
+- [ ] At least 65 unit and integration tests successfully executed and passing.
+- [ ] Loop detector correctly identifies and halts repeated consecutive actions (>=3 loops).
+- [ ] Unhandled exceptions in tools/planners gracefully roll back database transaction and set Case state to `Escalated`.
+
+### Monorepo Boundaries
+- [ ] Boundary check (`test_boundary.py`) confirms zero imports from `packages/api` or `packages/ui`.
+- [ ] Sibling test suites (Domain, Database, AI, RAG, ShieldAI) continue to pass (total tests >= 437).
+- [ ] The workflow package is standalone-installable via pip.

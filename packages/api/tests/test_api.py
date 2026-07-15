@@ -18,10 +18,11 @@ class TestAPIEndpoints(unittest.TestCase):
         cls.client = TestClient(app)
 
     def setUp(self):
-        # Patch _orch in the router module so every test gets a fresh mock
         patcher = patch("packages.api.routers.cases._orch")
         self.mock_orch = patcher.start()
         self.addCleanup(patcher.stop)
+        # Mock needs _conn for UnitOfWork
+        self.mock_orch.return_value._conn = MagicMock()
 
     # ── GET / ────────────────────────────────────────────────────────────
 
