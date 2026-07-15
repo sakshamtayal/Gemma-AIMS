@@ -135,6 +135,8 @@ async def research_case(case_id: str, req: ResearchRequest = None):
             correlation_id=f"research-{case_id}",
             idempotency_key=f"research-{case_id}",
         )
+        # Reload case from DB to get latest state after orchestrator save
+        case = orch.case_repo.get(case_id)
         authorities = _parse_authorities(result.final_output)
         sections = []
         for a in authorities:

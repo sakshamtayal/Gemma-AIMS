@@ -57,7 +57,7 @@ def _init_orchestrator():
     deepseek_key = os.getenv("DEEPSEEK_API_KEY", "")
     if deepseek_key:
         adapter = OpenAIStyleAdapter(
-            endpoint_url="https://api.deepseek.com/v1",
+            endpoint_url="https://api.deepseek.com/chat/completions",
             model_name="deepseek-chat",
             api_key=deepseek_key,
         )
