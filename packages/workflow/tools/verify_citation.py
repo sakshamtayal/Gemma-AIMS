@@ -1,4 +1,4 @@
-import uuid
+import hashlib
 from typing import Dict, Any
 
 from packages.domain import Case, Citation
@@ -43,7 +43,7 @@ class VerifyCitationTool(BaseTool):
                 page=page
             )
             citation = Citation(
-                id=str(uuid.uuid4()),
+                id=f"cit-{hashlib.sha256(f'{statute}_{section}'.encode()).hexdigest()[:12]}",
                 anchor=anchor,
                 verification_result=None
             )

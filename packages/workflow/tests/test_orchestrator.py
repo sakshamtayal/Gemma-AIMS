@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
 import asyncio
+import sqlite3
 
 from packages.domain import Case
 from packages.domain.value_objects import Jurisdiction, RetentionState, Actor, ActorRole
@@ -72,6 +73,7 @@ class TestWorkflowOrchestrator(unittest.TestCase):
         config = WorkflowConfig(input_guard_enabled=True, transactional_commit=False)
         orchestrator = Orchestrator(
             case_repo=repo,
+            conn=sqlite3.connect(":memory:"),
             engine=engine,
             prompt_builder=builder,
             input_guard=input_g,
@@ -106,6 +108,7 @@ class TestWorkflowOrchestrator(unittest.TestCase):
 
         orchestrator = Orchestrator(
             case_repo=repo,
+            conn=sqlite3.connect(":memory:"),
             engine=engine,
             prompt_builder=builder,
             input_guard=input_g,
