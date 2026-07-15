@@ -52,8 +52,20 @@ def _init_orchestrator():
     migrate(conn)
 
     repo = SQLiteCaseRepository(conn)
-    adapter = OpenAIStyleAdapter(endpoint_url=gemma_url, model_name=gemma_model)
-    engine = InferenceEngine(primary_adapter=adapter)
+
+    # Model routing: DeepSeek V4 Pro (fast cloud) primary, local Gemma fallback
+    deepseek_key = os.getenv("DEEPSEEK_API_KEY", "")
+    if deepseek_key:
+        adapter = OpenAIStyleAdapter(
+            endpoint_url="https://api.deepseek.com/v1",
+            model_name="deepseek-chat",
+            api_key=deepseek_key,
+        )
+        fallback = OpenAIStyleAdapter(endpoint_url=gemma_url, model_name=gemma_model)
+        engine = InferenceEngine(primary_adapter=adapter, fallback_adapter=fallback)
+    else:
+        adapter = OpenAIStyleAdapter(endpoint_url=gemma_url, model_name=gemma_model)
+        engine = InferenceEngine(primary_adapter=adapter)
     builder = PromptBuilder()
     input_guard = InputGuard()
     existence = CitationExistenceChecker(repo)

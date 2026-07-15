@@ -23,6 +23,7 @@ class OpenAIStyleAdapter(BaseHTTPAdapter):
         timeout_connect: float = 5.0,
         timeout_read: float = 30.0,
         max_retries: int = 3,
+        api_key: Optional[str] = None,
     ):
         super().__init__(
             endpoint_url=endpoint_url,
@@ -31,6 +32,13 @@ class OpenAIStyleAdapter(BaseHTTPAdapter):
             max_retries=max_retries,
         )
         self.model_name = model_name
+        self._api_key = api_key
+
+    def _get_headers(self) -> Dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        return headers
 
     def _build_payload(
         self,
