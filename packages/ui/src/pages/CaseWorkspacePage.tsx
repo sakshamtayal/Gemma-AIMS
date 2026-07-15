@@ -50,6 +50,18 @@ export function CaseWorkspacePage() {
     }
   }
 
+  const handleSend = async () => {
+    if (!message.trim()) return
+    const msg = message
+    setMessage('')
+    try {
+      await research.mutateAsync({ query: msg } as any)
+      pushToast({ type: 'success', title: 'Question sent', message: msg })
+    } catch (e) {
+      pushToast({ type: 'error', title: 'Question failed', message: (e as Error).message })
+    }
+  }
+
   return (
     <AppLayout caseId={caseId}>
       <div className="h-screen flex flex-col">
@@ -129,9 +141,9 @@ export function CaseWorkspacePage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Ask a follow-up question…"
-                  onKeyDown={(e) => { if (e.key === 'Enter') setMessage('') }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleSend() }}
                 />
-                <Button variant="primary">Send</Button>
+                <Button variant="primary" onClick={handleSend}>Send</Button>
               </div>
             </Card>
 

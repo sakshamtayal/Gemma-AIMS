@@ -29,6 +29,19 @@ def _actor() -> Actor:
 def _case_to_view(case) -> CaseView:
     from datetime import timezone, datetime
     now = datetime.now(timezone.utc).isoformat()
+
+    # Serialize trust_report from domain if present
+    tr = None
+    if case.trust_reports:
+        r = case.trust_reports[-1]
+        tr = TrustReportView(
+            id=r.id, coverage=r.coverage, fact_completeness=r.fact_completeness,
+            privacy=r.privacy, risk_level=r.risk.value,
+            limitations=list(r.limitations),
+            overall_score=1.0, freshness=str(r.freshness),
+            dimensions=TrustDimensionsView(), warnings=[],
+        )
+
     return CaseView(
         id=case.id, title=f"Case {case.id[:8]}", description="",
         jurisdiction=case.jurisdiction.value, state=case.state.value,
@@ -42,7 +55,7 @@ def _case_to_view(case) -> CaseView:
         drafts=[DraftView(id=d.id, draft_type=getattr(d, 'draft_type', 'legal_notice'),
                 title=getattr(d, 'title', 'Untitled'), content=getattr(d, 'content', ''),
                 status=getattr(d, 'status', 'pending'), created_at=now) for d in case.drafts],
-        trust_report=None,
+        trust_report=tr,
         workflow_status=WorkflowStatusView(current_state=case.state.value,
                 steps_taken=case.revision, max_steps=15, last_action="", status="running"),
     )
@@ -187,7 +200,7 @@ async def draft_document(case_id: str, req: DraftRequest = None):
             case._drafts = case._drafts + (draft_obj,)
             with UnitOfWork(orch._conn):
                 orch.case_repo.save(case, expected_revision=case.revision,
-                                    idempotency_key=f"draft-{case_id}-save")
+                                    idempotency_key=f"draft-{case_id}-{uuid.uuid4()}")
         return DraftResponse(
             case_id=result.case_id,
             draft=DraftView(
