@@ -174,6 +174,20 @@ async def draft_document(case_id: str, req: DraftRequest = None):
             correlation_id=f"draft-{case_id}",
             idempotency_key=f"draft-{case_id}",
         )
+        # Persist draft to case in DB so GET /cases/{id} returns it
+        from packages.domain import Draft
+        from packages.database.transaction import UnitOfWork
+        case = orch.case_repo.get(case_id)
+        if case:
+            draft_obj = Draft(
+                id=str(uuid.uuid4()), draft_type=draft_type,
+                title=f"{draft_type.replace('_', ' ').title()}",
+                content=result.final_output,
+            )
+            case._drafts = case._drafts + (draft_obj,)
+            with UnitOfWork(orch._conn):
+                orch.case_repo.save(case, expected_revision=case.revision,
+                                    idempotency_key=f"draft-{case_id}-save")
         return DraftResponse(
             case_id=result.case_id,
             draft=DraftView(

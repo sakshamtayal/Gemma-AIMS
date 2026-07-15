@@ -62,7 +62,7 @@ class WorkflowPlanner:
         try:
             response = await self.engine.complete(
                 prompt=prompt,
-                response_schema=AgentActionSchema,
+                response_schema=None,
                 temperature=0.1,
                 max_tokens=1024
             )
