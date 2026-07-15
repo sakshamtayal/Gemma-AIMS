@@ -36,3 +36,44 @@ The database schema must represent fact corrections without relying on a `supers
 - [ ] BEFORE DELETE trigger on `cases` blocks SQL deletes.
 - [ ] Schema tests verify enum checks, trigger rejections, and JSON payloads.
 - [ ] The command `python -m unittest packages.database.tests.test_schema -v` passes cleanly.
+
+## Follow-up — 2026-07-15T02:45:47Z
+
+The goal is to correct and verify the database schema (`packages/database/schema.py`) and implement a forward-only schema migration runner (`packages/database/migrations/`) with complete validation, aligning all components with the frozen domain model (`packages/domain`) and the database contract (`packages/database/interfaces.py`).
+
+Working directory: /home/lakshay/Desktop/projects/gemma
+Integrity mode: development
+
+## Requirements
+
+### R1. Schema Compliance (Milestone 1A/Task 2 Alignment)
+The schema defined in `packages/database/schema.py` must contain:
+1. Exact enum CHECK constraints matching the frozen domain model (e.g. `Jurisdiction`, `RetentionState`, `CaseState` with proper casing).
+2. The `user_goals`, `operations`, and `strategy_citations` tables.
+3. Triggers blocking updates/deletes on `case_events` and `audit_events`, and blocking direct deletes on `cases`.
+4. Event payload digest and event schema version support.
+5. Corrections represented via the dedicated `fact_corrections` table with a unique `(case_id, fact_id)` constraint (superseded_by_id must not be used on the `facts` table).
+
+### R2. Migration Metadata & Checksum
+1. Track migrations in a table named `schema_migrations` containing `version` (INTEGER PRIMARY KEY), `checksum` (TEXT NOT NULL), and `applied_at` (TEXT NOT NULL).
+2. The checksum stored in `schema_migrations` must be a SHA256 hash of the migration script contents / SCHEMA_SQL.
+3. Use SQLite's native `PRAGMA user_version` as the canonical migration state.
+4. Every migration must be applied atomically inside a single transaction.
+
+### R3. Migration Registry & Runner Validation
+The runner must validate:
+1. Migration versions are contiguous, positive integers starting from 1 (no gaps or duplicates).
+2. If `PRAGMA user_version` exceeds the highest registered migration version, raise a `MigrationError`.
+3. If the database `user_version` is 0 but target schema tables exist, raise a `MigrationError` to prevent unmanaged execution.
+4. Execution of the runner must be idempotent (zero operations performed if up-to-date).
+
+## Acceptance Criteria
+
+### Schema and Migration
+- [ ] Database contains tables for all Case children including `user_goals` and `operations`.
+- [ ] Triggers and CHECK constraints enforce enums, tombstoning, and append-only event invariants.
+- [ ] Running `migrate(conn)` on a fresh connection executes `v001_initial.py`, creates all 14 tables, advances `PRAGMA user_version` to 1, and inserts a log row in `schema_migrations` with the correct SHA256 checksum of the schema.
+- [ ] Re-running `migrate(conn)` returns an empty list and performs no DDL changes (idempotency).
+- [ ] If `PRAGMA user_version` is manually set to 2 (exceeding maximum registered 1), `migrate(conn)` raises `MigrationError`.
+- [ ] If `cases` table exists but `user_version` is 0, `migrate(conn)` raises `MigrationError`.
+- [ ] Running `python -m unittest discover -s packages/database/tests -p "test_*.py" -v` passes cleanly with all tests green.

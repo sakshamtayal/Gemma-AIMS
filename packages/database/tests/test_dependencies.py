@@ -69,7 +69,8 @@ class TestDatabasePackageBoundaries(unittest.TestCase):
                 # Reject imports from other nyayabot packages
                 if (root == "packages"
                         and node.module not in ALLOWED_PACKAGES
-                        and not node.module.startswith("packages.domain.")):
+                        and not node.module.startswith("packages.domain.")
+                        and not node.module.startswith("packages.database.")):
                     violations.append(f"{path.name}: from {node.module}")
 
     def _check_package_prefix(self, module: str, path: Path, violations: list):
