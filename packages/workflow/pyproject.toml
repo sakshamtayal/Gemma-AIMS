@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyayabot-workflow"
+version = "1.0.0"
+description = "NyayaBot Workflow Orchestrator — Central coordination and ReAct loop engine"
+requires-python = ">=3.11"
+dependencies = [
+    "nyayabot-domain>=1.0.0,<2.0.0",
+    "nyayabot-database>=1.0.0,<2.0.0",
+    "nyayabot-ai>=1.0.0,<2.0.0",
+    "nyayabot-rag>=1.0.0,<2.0.0",
+    "nyayabot-shieldai>=1.0.0,<2.0.0",
+]
+
+[tool.setuptools]
+packages = ["packages.workflow"]
+
+[tool.setuptools.package-dir]
+"packages.workflow" = "."

@@ -4,7 +4,7 @@
 > Update this file the moment a milestone freezes or unfreezes.
 
 **Last updated:** 2026-07-15
-**Overall progress:** ~50% (foundation frozen; engine + interface layers pending)
+**Overall progress:** ~70% (orchestration frozen; api + ui layers pending)
 
 ---
 
@@ -17,11 +17,12 @@
 | `packages/ai` | `ai-engine-freeze` | `a6b3751` | 59/59 | First-principles review (Hermes) → BF-1..4 fixes → regression tests | Approved | 2026-07-15 |
 | `packages/shieldai` | `shieldai-freeze` | `e47f755` | 63/63 | Triple-checkpoint safety guards → rules policy packs → 63 verified tests | Approved | 2026-07-15 |
 | `packages/rag` | `rag-freeze` | `e47f755` | 61/61 | Offline exact-lookup retriever → signed validator → 61 verified tests | Approved | 2026-07-15 |
+| `packages/workflow` | `workflow-freeze` | `HEAD` | 71/71 | ReAct orchestrator → atomic UnitOfWork → 71 verified tests | Approved | 2026-07-15 |
 
 * Database working-tree contains Task 6 fixes post-commit `e29fad8`. Final commit
 pending on tag creation. All 166 tests green against current working tree.
 
-**Total frozen test count: 372/372**
+**Total frozen test count: 443/443**
 
 ---
 
@@ -36,7 +37,6 @@ pending on tag creation. All 166 tests green against current working tree.
 
 | Package | Dependencies | Notes |
 |---|---|---|
-| `packages/workflow` | domain, database, ai, rag, shieldai | ReAct loop orchestrator; gates on RAG + ShieldAI freeze |
 | `packages/api` | workflow | FastAPI HTTP layer; gates on workflow freeze |
 | `packages/ui` | api | SvelteKit frontend; gates on api freeze |
 
@@ -69,7 +69,7 @@ Every milestone passes through this chain before freeze:
                     │   API    │ ⏳ not started
                     └────┬─────┘
                     ┌────▼─────┐
-                    │ WORKFLOW │ ⏳ not started
+                    │ WORKFLOW │ ✅ FRZN
                     └────┬─────┘
               ┌──────────┼──────────┐
          ┌────▼───┐ ┌───▼────┐ ┌──▼──────┐
