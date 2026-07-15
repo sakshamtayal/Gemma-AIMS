@@ -107,11 +107,14 @@ app.include_router(cases_router)
 async def root():
     orch_ready = _orchestrator is not None
     return {"status": "healthy" if orch_ready else "initializing",
-            "gemma": os.getenv("NYAYABOT_GEMMA_URL", "http://localhost:11434/v1"),
-            "version": "1.0.0"}
+            "version": "1.0.0",
+            "packages": {"domain": "1.0.0", "database": "1.0.0", "ai": "1.0.0",
+                         "rag": "1.0.0", "shieldai": "1.0.0", "workflow": "1.0.0"}}
 
 
 @app.get("/health")
 async def health():
     orch_ready = _orchestrator is not None
-    return {"status": "healthy" if orch_ready else "initializing"}
+    return {"status": "healthy" if orch_ready else "initializing",
+            "version": "1.0.0",
+            "packages": {}}
