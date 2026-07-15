@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Tuple
 from packages.domain.value_objects import Provenance, VersionBundle
 
 EVENT_SCHEMA_VERSION = "1.0.0"
@@ -161,7 +161,14 @@ class AuthorityRetrieved(CaseEvent):
 class VerificationFailed(CaseEvent):
     target_id: str
     finding_id: str
-    failures: list
+    failures: Tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        """Normalize caller input so a frozen event cannot retain a mutable list."""
+        normalized = tuple(self.failures)
+        if not all(isinstance(failure, str) for failure in normalized):
+            raise TypeError("VerificationFailed.failures must contain only strings.")
+        object.__setattr__(self, "failures", normalized)
 
     def redact(self) -> "CaseEvent":
         return VerificationFailed(
@@ -169,7 +176,7 @@ class VerificationFailed(CaseEvent):
             correlation_id=self.correlation_id, timestamp=self.timestamp,
             schema_version=self.schema_version,
             target_id=self.target_id, finding_id=self.finding_id,
-            failures=["[REDACTED]"] * len(self.failures)
+            failures=("[REDACTED]",) * len(self.failures)
         )
 
 

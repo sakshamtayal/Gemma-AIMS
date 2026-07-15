@@ -18,6 +18,7 @@ from packages.domain.value_objects import (
 from packages.domain.lifecycle import CaseState
 from packages.domain.events import (
     CaseCreated, CaseDeleted, ExportApproved, FactRecorded, FactContested, FactDeleted,
+    VerificationFailed,
 )
 from packages.domain.entities import (
     Case, Fact, Evidence, Session, UserGoal, AuditEvent, Citation, LegalIssue,
@@ -594,6 +595,26 @@ class TestDomainInvariants(unittest.TestCase):
         self.assertEqual(raw[0].artifact_digest, "sha256:abc")
         external = [event for event in case.domain_events if isinstance(event, ExportApproved)][0]
         self.assertEqual(external.approver, "[REDACTED]")
+
+    def test_verification_failures_are_normalized_to_an_immutable_tuple(self):
+        """Frozen events must not retain caller-owned mutable failure lists."""
+        failures = ["citation missing"]
+        event = VerificationFailed(
+            event_id="event-verification", case_id="case-verification", revision=1,
+            correlation_id="corr", timestamp=datetime.now(timezone.utc),
+            schema_version="1.0.0", target_id="draft-1", finding_id="finding-1",
+            failures=failures,
+        )
+        failures.append("late mutation")
+        self.assertEqual(event.failures, ("citation missing",))
+        self.assertIsInstance(event.failures, tuple)
+        with self.assertRaises(TypeError):
+            VerificationFailed(
+                event_id="bad-event", case_id="case-verification", revision=1,
+                correlation_id="corr", timestamp=datetime.now(timezone.utc),
+                schema_version="1.0.0", target_id="draft-1", finding_id="finding-1",
+                failures=(123,),
+            )
 
     def test_f7_case_created_emitted_on_construction(self):
         """F7: Case construction emits a CaseCreated event."""

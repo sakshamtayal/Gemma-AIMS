@@ -1,0 +1,102 @@
+diff --git a/packages/database/tests/test_schema.py b/packages/database/tests/test_schema.py
+index h8i9j0k..l1m2n3o 100644
+--- a/packages/database/tests/test_schema.py
++++ b/packages/database/tests/test_schema.py
+@@ -9,5 +9,5 @@
+ #   - FOREIGN KEY enforcement: orphaned child rows raise IntegrityError
+ #   - Index coverage: common query patterns are indexed
+-#   - superseded_by_id: traceable fact correction lineage
++#   - fact_corrections: traceable fact correction lineage
+ # """
+ 
+@@ -40,3 +40,3 @@
+     ALL_TABLES = {
+         "schema_version",
+-        "cases", "facts", "evidence", "drafts", "delegation_grants",
++        "cases", "facts", "fact_corrections", "evidence", "drafts", "delegation_grants",
+         "case_events", "audit_events", "operations",
+@@ -118,3 +118,3 @@
+ class TestFactsTable(unittest.TestCase):
+-    """Task 3: Facts table — columns, CHECK enums, JSON, superseded_by_id."""
++    """Task 3: Facts table — columns, CHECK enums, JSON, fact corrections lineage."""
+ 
+@@ -136,3 +136,3 @@
+         cursor = self.conn.execute("PRAGMA table_info(facts)")
+         columns = {row[1] for row in cursor.fetchall()}
+         expected = {"id", "case_id", "value", "sensitivity", "provenance",
+-                    "status", "confidence", "superseded_by_id", "created_at"}
++                    "status", "confidence", "created_at"}
+         self.assertEqual(columns, expected)
+@@ -186,22 +186,41 @@
+-    def test_facts_superseded_by_references_another_fact(self):
+-        """Correction lineage: fact-2 supersedes fact-1."""
+-        self.conn.execute(
+-            "INSERT INTO facts (id, case_id, value, sensitivity, provenance, "
+-            "status, confidence, created_at) "
+-            "VALUES ('fact-1', 'c1', 'old', 'standard', '{}', "
+-            "'corrected', 0.5, '2026-07-15')"
+-        )
+-        self.conn.execute(
+-            "INSERT INTO facts (id, case_id, value, sensitivity, provenance, "
+-            "status, confidence, superseded_by_id, created_at) "
+-            "VALUES ('fact-2', 'c1', 'new', 'standard', '{}', "
+-            "'confirmed', 1.0, 'fact-1', '2026-07-15')"
+-        )
+-        row = self.conn.execute(
+-            "SELECT superseded_by_id FROM facts WHERE id='fact-2'"
+-        ).fetchone()
+-        self.assertEqual(row[0], "fact-1")
++    def test_fact_corrections_defines_lineage(self):
++        """Correction lineage: fact-2 corrects fact-1 via fact_corrections table."""
++        self.conn.execute(
++            "INSERT INTO facts (id, case_id, value, sensitivity, provenance, "
++            "status, confidence, created_at) "
++            "VALUES ('fact-1', 'c1', 'old', 'standard', '{}', "
++            "'corrected', 0.5, '2026-07-15')"
++        )
++        self.conn.execute(
++            "INSERT INTO facts (id, case_id, value, sensitivity, provenance, "
++            "status, confidence, created_at) "
++            "VALUES ('fact-2', 'c1', 'new', 'standard', '{}', "
++            "'confirmed', 1.0, '2026-07-15')"
++        )
++
++        # Insert fact correction
++        self.conn.execute(
++            "INSERT INTO fact_corrections (case_id, corrected_fact_id, correcting_fact_id, created_at) "
++            "VALUES ('c1', 'fact-1', 'fact-2', '2026-07-15')"
++        )
++
++        # Query and verify
++        row = self.conn.execute(
++            "SELECT corrected_fact_id, correcting_fact_id FROM fact_corrections "
++            "WHERE case_id='c1' AND correcting_fact_id='fact-2'"
++        ).fetchone()
++        self.assertEqual(row, ("fact-1", "fact-2"))
++
++        # Verify composite foreign keys: must reference valid facts in the same case
++        with self.assertRaises(sqlite3.IntegrityError):
++            self.conn.execute(
++                "INSERT INTO fact_corrections (case_id, corrected_fact_id, correcting_fact_id, created_at) "
++                "VALUES ('c1', 'nonexistent', 'fact-2', '2026-07-15')"
++            )
++
++        # Verify self-correction check constraint (corrected_fact_id != correcting_fact_id)
++        with self.assertRaises(sqlite3.IntegrityError):
++            self.conn.execute(
++                "INSERT INTO fact_corrections (case_id, corrected_fact_id, correcting_fact_id, created_at) "
++                "VALUES ('c1', 'fact-1', 'fact-1', '2026-07-15')"
++            )
++
++        # Verify ON DELETE RESTRICT blocks fact deletion if correction exists
++        with self.assertRaises(sqlite3.IntegrityError):
++            self.conn.execute("DELETE FROM facts WHERE id='fact-1'")
+ 
+@@ -430,6 +449,7 @@
+     REQUIRED_INDEXES = {
+         "idx_cases_owner",
+         "idx_cases_state",
+         "idx_facts_case",
+         "idx_facts_status",
++        "idx_fact_corrections_case",
+         "idx_evidence_case",

@@ -109,8 +109,10 @@ Package is frozen. No further changes to entity schemas without architecture rev
 
 ## Package: `packages/database`
 
+**Prerequisite:** [DATABASE_IMPLEMENTATION_PLAN.md](DATABASE_IMPLEMENTATION_PLAN.md) is Milestone 1A and is the binding implementation contract for this package. The earlier details in this section are superseded where they conflict with it.
+
 ### Purpose
-SQLite database layer. Manages three databases (knowledge/read-only, session/encrypted, user/encrypted) with SQLCipher encryption. Provides repository classes that return domain entities.
+SQLite/SQLCipher persistence layer. It persists the `Case` aggregate atomically, manages separate session/consent and read-only corpus stores, and coordinates encrypted evidence/artifact blob metadata. It exposes aggregate contracts, never public child repositories.
 
 ### Dependencies
 - `packages/domain` — all entities
@@ -119,14 +121,13 @@ SQLite database layer. Manages three databases (knowledge/read-only, session/enc
 
 ```python
 # packages/database/__init__.py
-from .connection import KnowledgeDB, SessionDB, UserDB
+from .connection import CaseDB, SessionDB, CorpusDB
 from .repositories import (
+    CaseRepository,
     SessionRepository,
-    EvidenceRepository,
-    DraftRepository,
-    UserPreferencesRepository,
-    KnowledgeRepository,  # read-only
+    CorpusRepository,
 )
+from .artifact_store import ArtifactStore
 from .migrations import migrate
 from .errors import DatabaseError, ConnectionError, MigrationError
 ```
@@ -139,24 +140,25 @@ packages/database/
 ├── connection.py          # KnowledgeDB, SessionDB, UserDB — connection management
 ├── repositories/
 │   ├── __init__.py
-│   ├── session.py         # SessionRepository (CRUD sessions)
-│   ├── evidence.py        # EvidenceRepository (CRUD evidence)
-│   ├── draft.py           # DraftRepository (CRUD drafts)
-│   ├── knowledge.py       # KnowledgeRepository (read-only queries)
-│   └── user_prefs.py      # UserPreferencesRepository
+│   ├── case.py            # public CaseRepository aggregate boundary
+│   ├── session.py         # public SessionRepository
+│   └── corpus.py          # public read-only CorpusRepository
+├── mappers/               # private Case child persistence helpers
+├── artifact_store.py      # encrypted blob staging, integrity, recovery
 ├── migrations/
 │   ├── __init__.py
 │   └── v001_initial.py    # Initial schema
-├── models.py              # SQLAlchemy ORM models (map to domain entities)
 └── errors.py
 ```
 
 ### Definition of Done
 
-- [ ] Three database connections working: knowledge (read-only), session (SQLCipher), user (SQLCipher)
-- [ ] All repositories return `packages/domain` entities, not dicts or ORM objects
+- [ ] `CaseRepository` is the only public repository for Case children; `SessionRepository` and read-only `CorpusRepository` are separate
+- [ ] Every Case commit uses one SQLCipher transaction with database CAS, idempotency, Case-event persistence, and redacted audit append
+- [ ] Separate Case (SQLCipher), session (SQLCipher), and corpus (signed read-only) connections work
+- [ ] Repositories return domain entities/resources, not dicts or ORM objects
 - [ ] Migration framework with version tracking (`PRAGMA user_version`)
-- [ ] Unit tests: all repositories tested with in-memory SQLite
+- [ ] Unit tests and integration tests cover concurrent CAS, rollback, idempotency, append-only audit, read-only corpus, and blob recovery
 - [ ] Integration tests: SQLCipher encryption verified (cannot read without key)
 - [ ] `packages/domain` is the ONLY NyayaBot dependency
 - [ ] No AI, no RAG, no ShieldAI, no UI imports
@@ -244,7 +246,7 @@ Retrieval-Augmented Generation pipeline. Hybrid search (FAISS + FTS5), query dec
 
 ### Dependencies
 - `packages/domain` — error types
-- `packages/database` — KnowledgeRepository (read-only)
+- `packages/database` — CorpusRepository (read-only)
 
 ### Exports (Public Interface)
 
@@ -320,7 +322,7 @@ Legal Trust Layer. Triple-checkpoint architecture: input guard, intermediate gua
 
 ### Dependencies
 - `packages/domain` — TrustReport, Citation, RiskLevel
-- `packages/database` — KnowledgeRepository (for citation existence check)
+- `packages/database` — CorpusRepository (for citation existence check)
 - `packages/rag` — NONE (ShieldAI receives text, not RAG internals)
 
 ### Exports (Public Interface)
@@ -409,7 +411,7 @@ Agent orchestrator. Implements the ReAct loop from docs/AI_ARCHITECTURE.md. Plan
 
 ### Dependencies
 - `packages/domain` — all entities
-- `packages/database` — SessionRepository, EvidenceRepository, DraftRepository
+- `packages/database` — CaseRepository, SessionRepository
 - `packages/ai` — InferenceEngine, PromptBuilder
 - `packages/rag` — Retriever
 - `packages/shieldai` — InputGuard, IntermediateGuard, OutputGuard
@@ -652,7 +654,8 @@ Full UI functional. All panels working. Accessibility verified. Builds to static
 
 ```
 Week 1-2:  packages/domain        (pure data classes, zero deps)
-Week 3-4:  packages/database      (repos return domain entities)
+Week 3:    Milestone 1A           (approve DATABASE_IMPLEMENTATION_PLAN.md)
+Week 4-5:  packages/database      (aggregate repository and separate stores)
            ─────────────────────   FOUNDATION COMPLETE
 Week 5-6:  packages/ai            (prompt assembly, grammar)
 Week 5-6:  packages/rag           (retrieval pipeline — parallel with ai)
@@ -667,7 +670,7 @@ Week 11-12: packages/ui           (frontend — parallel with api)
 **Parallelism notes:**
 - `packages/ai` and `packages/rag` can be built simultaneously (different engineers, no mutual dependency)
 - `packages/api` and `packages/ui` can be built simultaneously (API provides mock responses, UI tests against mocks)
-- `packages/shieldai` can start after `packages/database` (needs KnowledgeRepository for citation checks)
+- `packages/shieldai` can start after `packages/database` (needs CorpusRepository for citation checks)
 
 ---
 

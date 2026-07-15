@@ -1,0 +1,44 @@
+diff --git a/packages/database/schema.py b/packages/database/schema.py
+index a1b2c3d..e4f5g6h 100644
+--- a/packages/database/schema.py
++++ b/packages/database/schema.py
+@@ -11,7 +11,7 @@
+ #   - CHECK constraints for every domain enum column: defence-in-depth
+ #     against misspelled values from restore, repair, or migration scripts.
+ #   - JSON validation for json/text columns (SQLite ≥3.38 on Python ≥3.11).
+-#   - superseded_by_id on facts for traceable correction lineage.
++#   - fact_corrections table for traceable correction lineage.
+ # """
+ 
+ SCHEMA_SQL = """
+@@ -65,9 +65,7 @@
+     confidence        REAL NOT NULL
+                       CHECK (confidence >= 0.0 AND confidence <= 1.0),
+-    superseded_by_id  TEXT,
+     created_at        TEXT NOT NULL,
+     PRIMARY KEY (case_id, id),
+-    FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT,
+-    FOREIGN KEY (case_id, superseded_by_id) REFERENCES facts(case_id, id)
++    FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT
+ );
+ 
+ CREATE INDEX idx_facts_case ON facts(case_id);
+ CREATE INDEX idx_facts_status ON facts(case_id, status);
+ 
++-- ---------------------------------------------------------------------------
++-- 2b. FACT CORRECTIONS — represents lineage of fact corrections
++-- ---------------------------------------------------------------------------
++CREATE TABLE fact_corrections (
++    case_id             TEXT NOT NULL,
++    corrected_fact_id   TEXT NOT NULL,
++    correcting_fact_id  TEXT NOT NULL,
++    created_at          TEXT NOT NULL,
++    PRIMARY KEY (case_id, corrected_fact_id, correcting_fact_id),
++    FOREIGN KEY (case_id) REFERENCES cases(id) ON DELETE RESTRICT,
++    FOREIGN KEY (case_id, corrected_fact_id) REFERENCES facts(case_id, id) ON DELETE RESTRICT,
++    FOREIGN KEY (case_id, correcting_fact_id) REFERENCES facts(case_id, id) ON DELETE RESTRICT,
++    CHECK (corrected_fact_id != correcting_fact_id)
++);
++
++CREATE INDEX idx_fact_corrections_case ON fact_corrections(case_id);
++
