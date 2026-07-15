@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyayabot-rag"
+version = "1.0.0"
+description = "NyayaBot RAG Supply Chain — Deterministic and signed local legal corpus retriever"
+requires-python = ">=3.11"
+dependencies = [
+    "nyayabot-domain>=1.0.0,<2.0.0",
+    "nyayabot-database>=1.0.0,<2.0.0",
+    "pydantic>=2.0.0,<3.0.0",
+]
+
+[tool.setuptools]
+packages = ["packages.rag"]
+
+[tool.setuptools.package-dir]
+"packages.rag" = "."

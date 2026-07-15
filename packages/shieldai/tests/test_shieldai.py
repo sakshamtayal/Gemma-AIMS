@@ -446,8 +446,11 @@ class TestBoundaries(unittest.TestCase):
     def test_no_forbidden_imports(self):
         """ShieldAI must not import from ai, rag, workflow, api, ui."""
         import subprocess, os
+        # Use -E (extended regex) so | is alternation, not a literal.
+        # Escape dots so "packages.ai" doesn't match "packagesXai" etc.
         result = subprocess.run(
-            ["grep", "-rn", r"from packages.ai\|from packages.rag\|from packages.workflow\|from packages.api\|from packages.ui", 
+            ["grep", "-rEn",
+             r"from packages\.ai|from packages\.rag|from packages\.workflow|from packages\.api|from packages\.ui",
              os.path.join(os.path.dirname(__file__), "..")],
             capture_output=True, text=True, cwd="/home/lakshay/Desktop/projects/gemma",
         )

@@ -61,3 +61,4 @@ class InputGuard:
             pii_detections=tuple(pii),
             blocked_reason="; ".join(blocked_reasons) if blocked_reasons else "",
         )
+from packages.ai.engine import InferenceEngine  # fake forbidden
